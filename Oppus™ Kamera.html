@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0d">
+<title>Oppus™ Kamera</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bebas-neue@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/playfair-display@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/montserrat@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/oswald@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/lobster@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/great-vibes@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cinzel@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/pacifico@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/dancing-script@5/index.css">
+<style>
+:root{
+  --bg:#0b0b0d; --panel:#141417; --panel2:#1c1c21; --line:#2a2a31;
+  --txt:#f2f2f4; --dim:#9a9aa6; --accent:#ffb02e; --accent2:#ff6a2b; --ok:#45d483; --bad:#ff5a5a;
+  --safeT:env(safe-area-inset-top,0px); --safeB:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{
+  background:var(--bg);color:var(--txt);overflow:hidden;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-user-select:none;user-select:none;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,select,textarea{font:inherit}
+
+/* ---------- LAYOUT ---------- */
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+header{
+  padding:calc(var(--safeT) + 8px) 12px 8px;display:flex;align-items:center;gap:8px;
+  background:linear-gradient(180deg,#000 0%,rgba(0,0,0,.35) 100%);z-index:5;
+}
+.brand{font-family:"Bebas Neue",Impact,sans-serif;font-size:24px;letter-spacing:2px;line-height:1;
+  background:linear-gradient(92deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand sup{font-size:9px;letter-spacing:0;-webkit-text-fill-color:var(--dim)}
+.spacer{flex:1}
+.ico{
+  width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:16px;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);transition:.15s;
+}
+.ico:active{transform:scale(.92)}
+.ico.on{background:rgba(255,176,46,.18);border-color:var(--accent);color:var(--accent)}
+.ico small{position:absolute;font-size:8px;transform:translateY(12px);font-weight:700}
+
+main{flex:1;position:relative;display:grid;place-items:center;overflow:hidden;background:#000}
+#frame{
+  position:relative;width:100%;max-width:100%;max-height:100%;overflow:hidden;background:#000;
+  aspect-ratio:3/4;margin:auto;
+}
+#video{width:100%;height:100%;object-fit:cover;display:block;background:#000}
+.layer{position:absolute;inset:0;pointer-events:none}
+
+/* grid overlays */
+#grid.thirds::before,#grid.thirds::after,
+#grid.grid9::before,#grid.grid9::after{content:"";position:absolute;inset:0}
+#grid.thirds::before{background:
+  linear-gradient(to right,transparent 33.2%,rgba(255,255,255,.4) 33.2%,rgba(255,255,255,.4) 33.5%,transparent 33.5%,transparent 66.4%,rgba(255,255,255,.4) 66.4%,rgba(255,255,255,.4) 66.7%,transparent 66.7%)}
+#grid.thirds::after{background:
+  linear-gradient(to bottom,transparent 33.2%,rgba(255,255,255,.4) 33.2%,rgba(255,255,255,.4) 33.5%,transparent 33.5%,transparent 66.4%,rgba(255,255,255,.4) 66.4%,rgba(255,255,255,.4) 66.7%,transparent 66.7%)}
+#grid.center::before{content:"";position:absolute;left:50%;top:50%;width:46px;height:46px;transform:translate(-50%,-50%);
+  border:1px solid rgba(255,255,255,.5);border-radius:50%}
+#grid.diag::before{content:"";position:absolute;inset:0;background:
+  linear-gradient(to bottom right,transparent calc(50% - .5px),rgba(255,255,255,.35) 50%,transparent calc(50% + .5px)),
+  linear-gradient(to bottom left,transparent calc(50% - .5px),rgba(255,255,255,.35) 50%,transparent calc(50% + .5px))}
+#vignette{background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,var(--vig,0)) 100%)}
+
+/* watermark */
+#wmWrap{position:absolute;inset:0}
+.mark{
+  position:absolute;transform-origin:center center;pointer-events:auto;cursor:grab;touch-action:none;
+  white-space:pre;line-height:1.1;text-align:center;
+}
+.mark.dragging{cursor:grabbing}
+.mark.sel{outline:1px dashed rgba(255,176,46,.9);outline-offset:6px}
+#wmLogo{display:block}
+
+/* focus ring + flash */
+#focusRing{position:absolute;width:76px;height:76px;border:2px solid var(--accent);border-radius:8px;
+  transform:translate(-50%,-50%) scale(1.4);opacity:0;transition:.25s}
+#focusRing.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#flashFx{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#flashFx.fire{animation:fl .32s ease-out}
+@keyframes fl{0%{opacity:.92}100%{opacity:0}}
+#countdown{position:absolute;inset:0;display:grid;place-items:center;font-size:96px;font-weight:200;
+  color:#fff;text-shadow:0 2px 30px rgba(0,0,0,.6);opacity:0;pointer-events:none}
+#countdown.show{opacity:1;animation:pop .9s ease-out}
+@keyframes pop{0%{transform:scale(.6);opacity:0}25%{transform:scale(1);opacity:1}100%{transform:scale(1.25);opacity:0}}
+
+/* level */
+#level{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:150px;height:2px;display:none}
+#level.on{display:block}
+#level i{position:absolute;inset:0;background:rgba(255,255,255,.75);border-radius:2px;display:block;
+  transform-origin:center;transition:.08s linear}
+#level.flat i{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+
+/* hud */
+#hud{position:absolute;left:0;right:0;top:0;padding:10px 12px;display:flex;gap:6px;flex-wrap:wrap;
+  font-size:10px;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none}
+.tag{background:rgba(0,0,0,.45);padding:3px 7px;border-radius:6px;letter-spacing:.5px;font-weight:600}
+.tag.rec{color:var(--accent)}
+
+/* quick controls */
+#quick{padding:8px 12px 0;display:flex;flex-direction:column;gap:8px;background:#000}
+#zoomRow{display:flex;justify-content:center;gap:6px}
+.zbtn{min-width:40px;height:30px;padding:0 10px;border-radius:999px;background:rgba(255,255,255,.08);
+  font-size:12px;font-weight:700;display:grid;place-items:center;border:1px solid transparent}
+.zbtn.on{background:var(--accent);color:#1a1200;border-color:var(--accent)}
+#evRow{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--dim)}
+#evRow input{flex:1}
+input[type=range]{-webkit-appearance:none;appearance:none;height:24px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:3px;background:#39394a}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;
+  background:var(--accent);margin-top:-7.5px;box-shadow:0 1px 6px rgba(0,0,0,.6)}
+input[type=range]::-moz-range-track{height:3px;border-radius:3px;background:#39394a}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--accent)}
+
+/* modes + shutter */
+#modes{display:flex;justify-content:center;gap:4px;padding:8px 0 2px;background:#000;overflow-x:auto}
+.mode{padding:5px 12px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:1px;color:var(--dim);white-space:nowrap}
+.mode.on{color:var(--accent);background:rgba(255,176,46,.12)}
+footer{
+  padding:6px 18px calc(var(--safeB) + 12px);display:flex;align-items:center;justify-content:space-between;
+  gap:14px;background:#000;
+}
+#shutter{width:74px;height:74px;border-radius:50%;background:#fff;border:4px solid rgba(255,255,255,.3);
+  background-clip:padding-box;display:grid;place-items:center;transition:.1s}
+#shutter:active{transform:scale(.9)}
+#shutter.busy{background:var(--accent)}
+#thumb{width:50px;height:50px;border-radius:14px;background:var(--panel2);border:1px solid var(--line);
+  overflow:hidden;display:grid;place-items:center;position:relative;font-size:18px;color:var(--dim)}
+#thumb img{width:100%;height:100%;object-fit:cover}
+#thumb b{position:absolute;right:-4px;top:-4px;background:var(--accent);color:#1a1200;font-size:10px;
+  min-width:18px;height:18px;border-radius:9px;display:grid;place-items:center;padding:0 4px}
+
+/* ---------- SHEET ---------- */
+.sheet{
+  position:fixed;left:0;right:0;bottom:0;max-height:88vh;background:var(--panel);z-index:40;
+  border-radius:20px 20px 0 0;border-top:1px solid var(--line);display:flex;flex-direction:column;
+  transform:translateY(102%);transition:transform .28s cubic-bezier(.3,.8,.3,1);
+  box-shadow:0 -20px 60px rgba(0,0,0,.6);
+}
+.sheet.open{transform:translateY(0)}
+.sheet>header{background:none;padding:10px 14px 6px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+.sheet h3{margin:0;font-size:15px;font-weight:700}
+.grab{position:absolute;left:50%;top:7px;transform:translateX(-50%);width:38px;height:4px;border-radius:4px;background:#3a3a45}
+.tabs{display:flex;gap:4px;padding:8px 10px;overflow-x:auto;border-bottom:1px solid var(--line)}
+.tab{padding:7px 12px;border-radius:10px;font-size:12px;font-weight:600;color:var(--dim);background:var(--panel2);white-space:nowrap}
+.tab.on{color:#1a1200;background:var(--accent)}
+.body{overflow-y:auto;padding:12px 14px calc(var(--safeB) + 24px);-webkit-overflow-scrolling:touch}
+.pane{display:none}.pane.on{display:block}
+.row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.row:last-child{border-bottom:0}
+.row label{flex:1;font-size:13px}
+.row .val{font-size:11px;color:var(--accent);min-width:42px;text-align:right;font-variant-numeric:tabular-nums}
+.row input[type=range]{flex:1.4;min-width:110px}
+.row select,.row input[type=text],.row input[type=number],.row input[type=url]{
+  background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:var(--txt);
+  font-size:13px;max-width:56%;
+}
+textarea{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:12px;color:var(--txt);
+  padding:10px;font-size:14px;resize:vertical;min-height:62px}
+.sub{font-size:11px;color:var(--dim);margin:4px 0 10px;line-height:1.5}
+h4{margin:16px 0 6px;font-size:11px;letter-spacing:1.4px;color:var(--dim);text-transform:uppercase}
+h4:first-child{margin-top:0}
+.sw{width:46px;height:27px;border-radius:999px;background:#33333d;position:relative;transition:.18s;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#fff;transition:.18s}
+.sw.on{background:var(--accent)}.sw.on::after{transform:translateX(19px)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:7px 11px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);font-size:12px}
+.chip.on{background:rgba(255,176,46,.16);border-color:var(--accent);color:var(--accent)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:190px}
+.pad button{aspect-ratio:1.6;border-radius:10px;background:var(--panel2);border:1px solid var(--line);font-size:14px;color:var(--dim)}
+.pad button:active{background:var(--accent);color:#1a1200}
+.btn{padding:11px 14px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);font-size:13px;font-weight:600;flex:1;text-align:center}
+.btn.primary{background:linear-gradient(92deg,var(--accent),var(--accent2));color:#1a1200;border:0}
+.btn.danger{color:var(--bad)}
+.btns{display:flex;gap:8px;margin-top:14px}
+.hint{font-size:11px;color:var(--dim);background:rgba(255,255,255,.04);border:1px solid var(--line);
+  border-radius:10px;padding:9px 11px;line-height:1.55;margin-top:10px}
+
+/* gallery + viewer */
+.gal{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.gal figure{margin:0;position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#000}
+.gal img{width:100%;height:100%;object-fit:cover}
+#viewer{position:fixed;inset:0;background:#000;z-index:60;display:none;flex-direction:column}
+#viewer.open{display:flex}
+#viewer .vtop{padding:calc(var(--safeT) + 10px) 12px 10px;display:flex;gap:8px;align-items:center}
+#viewer .vimg{flex:1;display:grid;place-items:center;overflow:hidden;padding:6px}
+#viewer img{max-width:100%;max-height:100%;object-fit:contain}
+#viewer .vbot{padding:10px 14px calc(var(--safeB) + 16px);display:flex;gap:8px}
+
+/* start overlay */
+#start{position:fixed;inset:0;z-index:80;background:radial-gradient(circle at 50% 30%,#1a1a20,#07070a);
+  display:grid;place-items:center;padding:24px;text-align:center}
+#start.hide{display:none}
+#start .logo{font-family:"Bebas Neue",Impact,sans-serif;font-size:62px;letter-spacing:5px;line-height:.9;
+  background:linear-gradient(92deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+#start p{color:var(--dim);font-size:13px;line-height:1.6;max-width:320px;margin:10px auto 22px}
+#start button{padding:15px 34px;border-radius:999px;background:linear-gradient(92deg,var(--accent),var(--accent2));
+  color:#1a1200;font-weight:800;letter-spacing:1px;font-size:15px}
+#err{color:var(--bad);font-size:12px;margin-top:16px;max-width:320px;line-height:1.5}
+#scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:30;opacity:0;pointer-events:none;transition:.25s}
+#scrim.on{opacity:1;pointer-events:auto}
+#toast{position:fixed;left:50%;bottom:calc(var(--safeB) + 120px);transform:translate(-50%,10px);z-index:90;
+  background:rgba(20,20,24,.95);border:1px solid var(--line);padding:10px 16px;border-radius:999px;font-size:12px;
+  opacity:0;pointer-events:none;transition:.22s}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <header>
+    <div class="brand">OPPUS<sup>™</sup></div>
+    <div class="spacer"></div>
+    <button class="ico" id="bFlash" title="Flaş / Işık">⚡</button>
+    <button class="ico" id="bTimer" title="Zamanlayıcı">⏱</button>
+    <button class="ico" id="bGrid" title="Izgara">▦</button>
+    <button class="ico" id="bSet" title="Ayarlar">⚙</button>
+  </header>
+
+  <main>
+    <div id="frame">
+      <video id="video" playsinline autoplay muted></video>
+      <div class="layer" id="grid"></div>
+      <div class="layer" id="vignette"></div>
+      <div id="wmWrap">
+        <div class="mark" id="wmText">Pergeli Restoran</div>
+        <img class="mark" id="wmLogo" alt="" hidden>
+      </div>
+      <div class="layer" id="hud">
+        <span class="tag" id="tagRes">—</span>
+        <span class="tag" id="tagRatio">3:4</span>
+        <span class="tag" id="tagZoom">1.0×</span>
+        <span class="tag rec" id="tagMode">FOTO</span>
+      </div>
+      <div id="level"><i></i></div>
+      <div id="focusRing"></div>
+      <div id="flashFx"></div>
+      <div id="countdown"></div>
+    </div>
+  </main>
+
+  <div id="quick">
+    <div id="zoomRow"></div>
+    <div id="evRow">
+      <span>EV</span>
+      <input type="range" id="ev" min="-2" max="2" step="0.1" value="0">
+      <span class="val" id="evVal" style="color:var(--accent)">0.0</span>
+    </div>
+  </div>
+
+  <div id="modes">
+    <button class="mode on" data-mode="photo">FOTOĞRAF</button>
+    <button class="mode" data-mode="timer">ZAMANLAYICI</button>
+    <button class="mode" data-mode="burst">SERİ ÇEKİM</button>
+    <button class="mode" data-mode="bracket">POZ BASAMAK</button>
+  </div>
+
+  <footer>
+    <button id="thumb">🖼<b id="thumbCount" hidden>0</b></button>
+    <button id="shutter" aria-label="Çek"></button>
+    <button class="ico" id="bSwitch" style="width:50px;height:50px;font-size:20px">🔄</button>
+  </footer>
+</div>
+
+<div id="scrim"></div>
+
+<!-- ===== SETTINGS SHEET ===== -->
+<div class="sheet" id="sheet">
+  <div class="grab"></div>
+  <header><h3>Ayarlar</h3><div class="spacer"></div><button class="ico" id="bClose">✕</button></header>
+  <div class="tabs">
+    <button class="tab on" data-pane="p1">Yazı / Logo</button>
+    <button class="tab" data-pane="p2">Kamera</button>
+    <button class="tab" data-pane="p3">Görüntü</button>
+    <button class="tab" data-pane="p4">Ses</button>
+    <button class="tab" data-pane="p5">Kayıt</button>
+    <button class="tab" data-pane="p6">Galeri</button>
+  </div>
+  <div class="body">
+
+    <!-- WATERMARK -->
+    <div class="pane on" id="p1">
+      <h4>Kadraj Yazısı</h4>
+      <textarea id="wmInput" placeholder="Yazı… (Enter ile alt satır)">Pergeli Restoran</textarea>
+      <div class="sub">Yazıyı kadrajda <b>parmağınla sürükleyerek</b> istediğin yere taşıyabilirsin. Çekim bu haliyle kaydedilir.</div>
+
+      <div class="row"><label>Yazı tipi</label>
+        <select id="wmFont">
+          <optgroup label="Dekoratif">
+            <option value="'Bebas Neue',Impact,sans-serif">Bebas Neue</option>
+            <option value="'Playfair Display',Georgia,serif">Playfair Display</option>
+            <option value="'Cinzel',Georgia,serif">Cinzel</option>
+            <option value="'Oswald',Impact,sans-serif">Oswald</option>
+            <option value="'Montserrat',Helvetica,sans-serif">Montserrat</option>
+            <option value="'Lobster',cursive">Lobster</option>
+            <option value="'Pacifico',cursive">Pacifico</option>
+            <option value="'Great Vibes',cursive">Great Vibes</option>
+            <option value="'Dancing Script',cursive">Dancing Script</option>
+          </optgroup>
+          <optgroup label="Sistem">
+            <option value="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif">Sistem Sans</option>
+            <option value="Georgia,'Times New Roman',serif">Georgia</option>
+            <option value="'Times New Roman',serif">Times</option>
+            <option value="'Courier New',monospace">Courier</option>
+            <option value="Verdana,sans-serif">Verdana</option>
+            <option value="'Trebuchet MS',sans-serif">Trebuchet</option>
+            <option value="Impact,sans-serif">Impact</option>
+          </optgroup>
+        </select>
+      </div>
+      <div class="row"><label>Boyut</label><input type="range" id="wmSize" min="1.5" max="22" step="0.1" value="6"><span class="val" id="wmSizeV">6.0</span></div>
+      <div class="row"><label>Kalınlık</label>
+        <select id="wmWeight"><option value="300">İnce</option><option value="400" selected>Normal</option><option value="600">Yarı kalın</option><option value="700">Kalın</option><option value="900">Çok kalın</option></select>
+      </div>
+      <div class="row"><label>Harf aralığı</label><input type="range" id="wmTrack" min="-5" max="40" step="1" value="2"><span class="val" id="wmTrackV">2</span></div>
+      <div class="row"><label>Satır aralığı</label><input type="range" id="wmLead" min="0.8" max="2" step="0.05" value="1.1"><span class="val" id="wmLeadV">1.10</span></div>
+      <div class="row"><label>Döndür</label><input type="range" id="wmRot" min="-180" max="180" step="1" value="0"><span class="val" id="wmRotV">0°</span></div>
+      <div class="row"><label>Saydamlık</label><input type="range" id="wmOp" min="0.05" max="1" step="0.01" value="0.92"><span class="val" id="wmOpV">92%</span></div>
+      <div class="row"><label>İtalik</label><div class="sw" id="wmItalic"></div></div>
+      <div class="row"><label>Büyük harf</label><div class="sw" id="wmUpper"></div></div>
+
+      <h4>Renk & Efekt</h4>
+      <div class="row"><label>Yazı rengi</label><input type="color" id="wmColor" value="#ffffff" style="width:52px;height:34px;border:0;background:none;padding:0"></div>
+      <div class="row"><label>Kontur kalınlığı</label><input type="range" id="wmStroke" min="0" max="12" step="0.5" value="0"><span class="val" id="wmStrokeV">0</span></div>
+      <div class="row"><label>Kontur rengi</label><input type="color" id="wmStrokeC" value="#000000" style="width:52px;height:34px;border:0;background:none;padding:0"></div>
+      <div class="row"><label>Gölge</label><input type="range" id="wmShadow" min="0" max="40" step="1" value="8"><span class="val" id="wmShadowV">8</span></div>
+      <div class="row"><label>Arka plan</label>
+        <select id="wmBg"><option value="none">Yok</option><option value="pill">Yuvarlak kutu</option><option value="box">Köşeli kutu</option><option value="bar">Şerit</option><option value="under">Alt çizgi</option></select>
+      </div>
+      <div class="row"><label>Kutu rengi</label><input type="color" id="wmBgC" value="#000000" style="width:52px;height:34px;border:0;background:none;padding:0"></div>
+      <div class="row"><label>Kutu saydamlığı</label><input type="range" id="wmBgO" min="0" max="1" step="0.05" value="0.45"><span class="val" id="wmBgOV">45%</span></div>
+
+      <h4>Konum</h4>
+      <div class="chips" style="margin-bottom:10px">
+        <button class="chip" id="pOut" style="flex:1">Çerçeve içi 9 nokta ▾</button>
+      </div>
+      <div class="pad" id="posPad">
+        <button data-x=".12" data-y=".10">↖</button><button data-x=".5" data-y=".10">↑</button><button data-x=".88" data-y=".10">↗</button>
+        <button data-x=".12" data-y=".5">←</button><button data-x=".5" data-y=".5">●</button><button data-x=".88" data-y=".5">→</button>
+        <button data-x=".12" data-y=".90">↙</button><button data-x=".5" data-y=".90">↓</button><button data-x=".88" data-y=".90">↘</button>
+      </div>
+      <div class="row"><label>Yatay (X)</label><input type="range" id="wmX" min="0" max="1" step="0.005" value="0.5"><span class="val" id="wmXV">50%</span></div>
+      <div class="row"><label>Dikey (Y)</label><input type="range" id="wmY" min="0" max="1" step="0.005" value="0.88"><span class="val" id="wmYV">88%</span></div>
+
+      <h4>Logo Görseli (PNG)</h4>
+      <div class="btns" style="margin-top:0">
+        <label class="btn" style="position:relative;overflow:hidden">Logo seç
+          <input type="file" id="logoFile" accept="image/*" style="position:absolute;inset:0;opacity:0">
+        </label>
+        <button class="btn danger" id="logoClear">Kaldır</button>
+      </div>
+      <div class="row"><label>Logo boyutu</label><input type="range" id="lgSize" min="3" max="60" step="0.5" value="18"><span class="val" id="lgSizeV">18</span></div>
+      <div class="row"><label>Logo saydamlığı</label><input type="range" id="lgOp" min="0.05" max="1" step="0.01" value="1"><span class="val" id="lgOpV">100%</span></div>
+      <div class="row"><label>Logo döndür</label><input type="range" id="lgRot" min="-180" max="180" step="1" value="0"><span class="val" id="lgRotV">0°</span></div>
+      <div class="hint">Logo da kadrajda sürüklenebilir. Şeffaf PNG en temiz sonucu verir.</div>
+    </div>
+
+    <!-- CAMERA -->
+    <div class="pane" id="p2">
+      <h4>Çözünürlük & Kadraj</h4>
+      <div class="row"><label>Hedef çözünürlük</label>
+        <select id="cRes"><option value="max">En yüksek</option><option value="3840">4K (3840)</option><option value="2560">2.5K (2560)</option><option value="1920">FHD (1920)</option><option value="1280">HD (1280)</option></select>
+      </div>
+      <div class="row"><label>En-boy oranı</label>
+        <select id="cRatio"><option value="3/4">3:4 (dikey)</option><option value="9/16">9:16 (story)</option><option value="1/1">1:1 (kare)</option><option value="4/3">4:3 (yatay)</option><option value="16/9">16:9 (sinema)</option><option value="full">Sensör tam</option></select>
+      </div>
+      <div class="row"><label>Ön kamerayı aynala</label><div class="sw on" id="cMirror"></div></div>
+
+      <h4>Odak & Poz</h4>
+      <div class="row"><label>Odak modu</label>
+        <select id="cFocus"><option value="continuous">Sürekli oto</option><option value="single">Tek seferlik</option><option value="manual">Manuel</option></select>
+      </div>
+      <div class="row"><label>Manuel odak</label><input type="range" id="cFocusD" min="0" max="1" step="0.01" value="0"><span class="val" id="cFocusDV">0.00</span></div>
+      <div class="row"><label>Poz modu</label>
+        <select id="cExp"><option value="continuous">Oto</option><option value="manual">Manuel</option></select>
+      </div>
+      <div class="row"><label>Poz süresi</label><input type="range" id="cExpT" min="0" max="1" step="0.01" value="0.5"><span class="val" id="cExpTV">—</span></div>
+      <div class="row"><label>ISO</label><input type="range" id="cISO" min="0" max="1" step="0.01" value="0.3"><span class="val" id="cISOV">—</span></div>
+
+      <h4>Beyaz Ayarı</h4>
+      <div class="row"><label>Mod</label>
+        <select id="cWB"><option value="continuous">Oto</option><option value="manual">Manuel (Kelvin)</option></select>
+      </div>
+      <div class="row"><label>Sıcaklık</label><input type="range" id="cTemp" min="2500" max="9000" step="50" value="5500"><span class="val" id="cTempV">5500K</span></div>
+      <div class="row"><label>Doygunluk kilidi</label><div class="sw" id="cLock"></div></div>
+
+      <h4>Zamanlayıcı & Seri</h4>
+      <div class="row"><label>Geri sayım</label>
+        <select id="cTimer"><option value="0">Kapalı</option><option value="3">3 sn</option><option value="5">5 sn</option><option value="10">10 sn</option></select>
+      </div>
+      <div class="row"><label>Seri adedi</label><input type="range" id="cBurst" min="2" max="20" step="1" value="6"><span class="val" id="cBurstV">6</span></div>
+      <div class="row"><label>Seri aralığı (ms)</label><input type="range" id="cBurstGap" min="120" max="1500" step="20" value="320"><span class="val" id="cBurstGapV">320</span></div>
+      <div class="hint" id="capsBox">Kamera yetenekleri okunuyor…</div>
+    </div>
+
+    <!-- IMAGE -->
+    <div class="pane" id="p3">
+      <h4>Hazır Görünümler</h4>
+      <div class="chips" id="presets">
+        <button class="chip on" data-p="natural">Doğal</button>
+        <button class="chip" data-p="vivid">Canlı</button>
+        <button class="chip" data-p="warm">Sıcak</button>
+        <button class="chip" data-p="cool">Soğuk</button>
+        <button class="chip" data-p="cinema">Sinematik</button>
+        <button class="chip" data-p="vintage">Vintage</button>
+        <button class="chip" data-p="bw">Siyah-Beyaz</button>
+        <button class="chip" data-p="food">Yemek</button>
+      </div>
+      <h4>İnce Ayar</h4>
+      <div class="row"><label>Parlaklık</label><input type="range" id="fBri" min="0.4" max="1.8" step="0.01" value="1"><span class="val" id="fBriV">100%</span></div>
+      <div class="row"><label>Kontrast</label><input type="range" id="fCon" min="0.4" max="2" step="0.01" value="1"><span class="val" id="fConV">100%</span></div>
+      <div class="row"><label>Doygunluk</label><input type="range" id="fSat" min="0" max="2.5" step="0.01" value="1"><span class="val" id="fSatV">100%</span></div>
+      <div class="row"><label>Sıcaklık (sepya)</label><input type="range" id="fSep" min="0" max="1" step="0.01" value="0"><span class="val" id="fSepV">0%</span></div>
+      <div class="row"><label>Renk tonu</label><input type="range" id="fHue" min="-60" max="60" step="1" value="0"><span class="val" id="fHueV">0°</span></div>
+      <div class="row"><label>Netlik (blur−)</label><input type="range" id="fBlur" min="0" max="3" step="0.1" value="0"><span class="val" id="fBlurV">0.0</span></div>
+      <div class="row"><label>Vinyet</label><input type="range" id="fVig" min="0" max="0.9" step="0.01" value="0"><span class="val" id="fVigV">0%</span></div>
+      <div class="btns"><button class="btn" id="fReset">İnce ayarları sıfırla</button></div>
+
+      <h4>Yardımcılar</h4>
+      <div class="row"><label>Izgara tipi</label>
+        <select id="gType"><option value="">Kapalı</option><option value="thirds">Üçte bir</option><option value="thirds center">Üçte bir + merkez</option><option value="diag">Köşegen</option></select>
+      </div>
+      <div class="row"><label>Su terazisi</label><div class="sw" id="gLevel"></div></div>
+      <div class="row"><label>Bilgi şeridi (HUD)</label><div class="sw on" id="gHud"></div></div>
+    </div>
+
+    <!-- SOUND -->
+    <div class="pane" id="p4">
+      <h4>Ses Efektleri</h4>
+      <div class="row"><label>Sesler açık</label><div class="sw on" id="sOn"></div></div>
+      <div class="row"><label>Deklanşör sesi</label>
+        <select id="sShutter">
+          <option value="dslr">DSLR mekanik</option>
+          <option value="mirrorless">Aynasız (yumuşak)</option>
+          <option value="film">Film makinesi</option>
+          <option value="snap">Kısa klik</option>
+          <option value="polaroid">Polaroid motor</option>
+          <option value="custom">Özel URL</option>
+        </select>
+      </div>
+      <div class="row"><label>Ses seviyesi</label><input type="range" id="sVol" min="0" max="1" step="0.01" value="0.75"><span class="val" id="sVolV">75%</span></div>
+      <div class="row"><label>Geri sayım bip</label><div class="sw on" id="sBeep"></div></div>
+      <div class="row"><label>Odak onay sesi</label><div class="sw on" id="sFocus"></div></div>
+      <div class="row"><label>Arayüz tıkları</label><div class="sw on" id="sUi"></div></div>
+      <div class="btns" style="margin-top:6px"><button class="btn primary" id="sTest">Sesi dene</button></div>
+
+      <h4>Özel Ses (Online)</h4>
+      <input type="url" id="sUrl" placeholder="https://… .mp3 / .wav" style="max-width:100%;width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--txt)">
+      <div class="hint">Deklanşör seslerinin tamamı cihazda <b>Web Audio</b> ile sentezlenir — internet gerektirmez, gecikmesizdir. Üstteki alana bir ses dosyası adresi yazıp «Özel URL» seçersen o ses çalınır (CORS'a izin veren adresler çalışır).</div>
+    </div>
+
+    <!-- SAVE -->
+    <div class="pane" id="p5">
+      <h4>Çıktı</h4>
+      <div class="row"><label>Format</label>
+        <select id="oFmt"><option value="image/jpeg">JPEG</option><option value="image/png">PNG</option><option value="image/webp">WEBP</option></select>
+      </div>
+      <div class="row"><label>Kalite</label><input type="range" id="oQ" min="0.5" max="1" step="0.01" value="0.94"><span class="val" id="oQV">94%</span></div>
+      <div class="row"><label>Uzun kenar limiti</label>
+        <select id="oMax"><option value="0">Sınırsız</option><option value="4096">4096 px</option><option value="3000">3000 px</option><option value="2048">2048 px</option><option value="1440">1440 px</option></select>
+      </div>
+      <div class="row"><label>Dosya adı ön eki</label><input type="text" id="oName" value="Oppus"></div>
+      <div class="row"><label>Çekimde otomatik indir</label><div class="sw" id="oAuto"></div></div>
+      <div class="row"><label>Ayarları cihazda sakla</label><div class="sw on" id="oPersist"></div></div>
+      <div class="btns"><button class="btn" id="oResetAll">Tüm ayarları sıfırla</button></div>
+      <div class="hint">Fotoğraflar tarayıcı belleğinde tutulur; kalıcı olması için Galeri'den indir. Sayfayı kapatınca indirilmeyenler silinir.</div>
+    </div>
+
+    <!-- GALLERY -->
+    <div class="pane" id="p6">
+      <h4>Çekimler <span id="galCount" style="color:var(--accent)"></span></h4>
+      <div class="gal" id="gal"></div>
+      <div class="btns"><button class="btn primary" id="galAll">Tümünü indir</button><button class="btn danger" id="galClear">Tümünü sil</button></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===== VIEWER ===== -->
+<div id="viewer">
+  <div class="vtop"><button class="ico" id="vClose">✕</button><div class="spacer"></div><span id="vInfo" style="font-size:11px;color:var(--dim)"></span></div>
+  <div class="vimg"><img id="vImg" alt=""></div>
+  <div class="vbot"><button class="btn primary" id="vDl">İndir</button><button class="btn danger" id="vDel">Sil</button></div>
+</div>
+
+<div id="start">
+  <div>
+    <div class="logo">OPPUS<span style="font-size:18px">™</span></div>
+    <p>Profesyonel kadraj, logo yerleşimi ve kamera kontrolleri. Başlamak için kamera iznini ver.</p>
+    <button id="bStart">KAMERAYI BAŞLAT</button>
+    <div id="err"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<canvas id="out" hidden></canvas>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+
+/* ================= STATE ================= */
+const S = {
+  wm:{text:"Pergeli Restoran", font:"'Bebas Neue',Impact,sans-serif", size:6, weight:"400",
+      track:2, lead:1.1, rot:0, op:.92, italic:false, upper:false, color:"#ffffff",
+      stroke:0, strokeC:"#000000", shadow:8, bg:"none", bgC:"#000000", bgO:.45, x:.5, y:.88},
+  lg:{src:null, size:18, op:1, rot:0, x:.5, y:.18},
+  cam:{res:"max", ratio:"3/4", mirror:true, facing:"environment", zoom:1, ev:0, torch:false,
+       focus:"continuous", focusD:0, exp:"continuous", expT:.5, iso:.3, wb:"continuous", temp:5500, lock:false,
+       timer:0, burst:6, burstGap:320},
+  fx:{bri:1, con:1, sat:1, sep:0, hue:0, blur:0, vig:0, preset:"natural"},
+  ui:{grid:"", level:false, hud:true},
+  snd:{on:true, shutter:"dslr", vol:.75, beep:true, focus:true, ui:true, url:""},
+  out:{fmt:"image/jpeg", q:.94, max:0, name:"Oppus", auto:false, persist:true},
+  mode:"photo"
+};
+let stream=null, track=null, caps={}, shots=[], busy=false, selMark="wmText", viewIdx=-1;
+
+/* ================= STORAGE ================= */
+function save(){ if(!S.out.persist) return; try{ localStorage.setItem("oppus_v1", JSON.stringify(S)); }catch(e){} }
+function load(){
+  try{
+    const r = localStorage.getItem("oppus_v1"); if(!r) return;
+    const o = JSON.parse(r);
+    for(const k of Object.keys(S)) if(o[k] && typeof o[k]==="object") Object.assign(S[k], o[k]);
+    if(typeof o.mode==="string") S.mode=o.mode;
+  }catch(e){}
+}
+
+/* ================= AUDIO ENGINE ================= */
+let AC=null, custom=null;
+function ac(){ if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+  if(AC && AC.state==="suspended") AC.resume(); return AC; }
+function noise(dur){
+  const c=ac(); if(!c) return null;
+  const n=Math.max(1,Math.floor(c.sampleRate*dur));
+  const b=c.createBuffer(1,n,c.sampleRate), d=b.getChannelData(0);
+  for(let i=0;i<n;i++) d[i]=(Math.random()*2-1);
+  const s=c.createBufferSource(); s.buffer=b; return s;
+}
+function burstNoise(t0,dur,vol,hp,lp){
+  const c=ac(); if(!c) return;
+  const s=noise(dur); if(!s) return;
+  const g=c.createGain(), f1=c.createBiquadFilter(), f2=c.createBiquadFilter();
+  f1.type="highpass"; f1.frequency.value=hp; f2.type="lowpass"; f2.frequency.value=lp;
+  g.gain.setValueAtTime(0,t0);
+  g.gain.linearRampToValueAtTime(vol*S.snd.vol,t0+0.004);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  s.connect(f1); f1.connect(f2); f2.connect(g); g.connect(c.destination);
+  s.start(t0); s.stop(t0+dur+0.02);
+}
+function tone(t0,freq,dur,vol,type="sine",f2){
+  const c=ac(); if(!c) return;
+  const o=c.createOscillator(), g=c.createGain();
+  o.type=type; o.frequency.setValueAtTime(freq,t0);
+  if(f2) o.frequency.exponentialRampToValueAtTime(f2,t0+dur);
+  g.gain.setValueAtTime(0,t0);
+  g.gain.linearRampToValueAtTime(vol*S.snd.vol,t0+0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0+dur+0.02);
+}
+function playShutter(){
+  if(!S.snd.on) return;
+  if(S.snd.shutter==="custom" && S.snd.url){
+    try{ const a=new Audio(S.snd.url); a.volume=S.snd.vol; a.play().catch(()=>{}); }catch(e){}
+    return;
+  }
+  const c=ac(); if(!c) return; const t=c.currentTime+0.001;
+  switch(S.snd.shutter){
+    case "mirrorless":
+      burstNoise(t,0.035,0.5,1200,9000); tone(t,340,0.05,0.18,"triangle",180);
+      burstNoise(t+0.055,0.04,0.35,900,7000); break;
+    case "film":
+      burstNoise(t,0.05,0.55,500,6000); tone(t,160,0.09,0.3,"square",90);
+      burstNoise(t+0.09,0.16,0.22,300,3500); tone(t+0.10,70,0.18,0.18,"sawtooth",48); break;
+    case "snap":
+      burstNoise(t,0.022,0.7,2000,12000); tone(t,900,0.03,0.14,"square",400); break;
+    case "polaroid":
+      burstNoise(t,0.045,0.6,600,7000); tone(t,150,0.08,0.3,"square",80);
+      for(let i=0;i<9;i++) burstNoise(t+0.12+i*0.045,0.03,0.12,250,2200);
+      tone(t+0.12,55,0.45,0.1,"sawtooth",40); break;
+    default: /* dslr */
+      burstNoise(t,0.030,0.65,1500,11000); tone(t,420,0.045,0.22,"square",200);
+      burstNoise(t+0.045,0.03,0.30,700,6000);
+      burstNoise(t+0.085,0.055,0.5,900,8000); tone(t+0.085,210,0.07,0.26,"triangle",110);
+  }
+}
+const beep = p => { if(S.snd.on && S.snd.beep) tone(ac()?.currentTime+0.001||0, p?1320:880, p?0.16:0.07, 0.22, "sine"); };
+const focusBeep = () => { if(S.snd.on && S.snd.focus){ const c=ac(); if(!c)return; tone(c.currentTime,1500,0.045,0.14,"sine"); tone(c.currentTime+0.07,1900,0.05,0.14,"sine"); } };
+const uiTick = () => { if(S.snd.on && S.snd.ui){ const c=ac(); if(!c)return; burstNoise(c.currentTime,0.012,0.18,2500,12000);} };
+
+/* ================= TOAST ================= */
+let tT;
+function toast(m){ const t=$("#toast"); t.textContent=m; t.classList.add("on"); clearTimeout(tT); tT=setTimeout(()=>t.classList.remove("on"),1900); }
+
+/* ================= CAMERA ================= */
+async function startCam(){
+  stopCam();
+  const ideal = S.cam.res==="max" ? 4096 : parseInt(S.cam.res,10);
+  const c = { audio:false, video:{ facingMode:{ideal:S.cam.facing}, width:{ideal:ideal}, height:{ideal:ideal}, frameRate:{ideal:30} } };
+  try{
+    stream = await navigator.mediaDevices.getUserMedia(c);
+  }catch(e){
+    try{ stream = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:S.cam.facing}}); }
+    catch(e2){ throw e2; }
+  }
+  const v=$("#video"); v.srcObject=stream; await v.play().catch(()=>{});
+  track = stream.getVideoTracks()[0];
+  try{ caps = track.getCapabilities ? track.getCapabilities() : {}; }catch(e){ caps={}; }
+  buildZoom(); showCaps(); applyTrack(); updateHud();
+  $("#start").classList.add("hide");
+}
+function stopCam(){ if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; track=null; } }
+
+async function applyTrack(){
+  if(!track || !track.applyConstraints) return;
+  const a={};
+  if(caps.zoom) a.zoom = clamp(S.cam.zoom, caps.zoom.min, caps.zoom.max);
+  if(caps.torch) a.torch = !!S.cam.torch;
+  if(caps.exposureCompensation) a.exposureCompensation = clamp(S.cam.ev, caps.exposureCompensation.min, caps.exposureCompensation.max);
+  if(caps.focusMode){
+    const want = S.cam.focus==="manual" ? "manual" : (S.cam.focus==="single" ? "single-shot" : "continuous");
+    if(caps.focusMode.includes(want)) a.focusMode = want;
+    if(want==="manual" && caps.focusDistance) a.focusDistance = lerp(caps.focusDistance.min, caps.focusDistance.max, S.cam.focusD);
+  }
+  if(caps.exposureMode){
+    const w = S.cam.exp==="manual" ? "manual" : "continuous";
+    if(caps.exposureMode.includes(w)) a.exposureMode = w;
+    if(w==="manual"){
+      if(caps.exposureTime) a.exposureTime = lerp(caps.exposureTime.min, caps.exposureTime.max, S.cam.expT);
+      if(caps.iso) a.iso = Math.round(lerp(caps.iso.min, caps.iso.max, S.cam.iso));
+    }
+  }
+  if(caps.whiteBalanceMode){
+    const w = S.cam.wb==="manual" ? "manual" : "continuous";
+    if(caps.whiteBalanceMode.includes(w)) a.whiteBalanceMode = w;
+    if(w==="manual" && caps.colorTemperature) a.colorTemperature = clamp(S.cam.temp, caps.colorTemperature.min, caps.colorTemperature.max);
+  }
+  if(!Object.keys(a).length) return;
+  try{ await track.applyConstraints({advanced:[a]}); }
+  catch(e){ try{ await track.applyConstraints(a); }catch(e2){} }
+}
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+
+function showCaps(){
+  const k=[];
+  if(caps.zoom) k.push(`optik/donanım zoom ${caps.zoom.min}–${caps.zoom.max}×`);
+  if(caps.torch) k.push("flaş/ışık");
+  if(caps.exposureCompensation) k.push("EV");
+  if(caps.focusDistance) k.push("manuel odak");
+  if(caps.iso) k.push(`ISO ${caps.iso.min}–${caps.iso.max}`);
+  if(caps.exposureTime) k.push("poz süresi");
+  if(caps.colorTemperature) k.push("Kelvin WB");
+  const st = track && track.getSettings ? track.getSettings() : {};
+  $("#capsBox").innerHTML = `<b>Sensör:</b> ${st.width||"?"}×${st.height||"?"} @ ${Math.round(st.frameRate||0)}fps<br>
+    <b>Donanım desteği:</b> ${k.length? k.join(", ") : "sınırlı — ayarlar yazılımsal uygulanır"}<br>
+    <span style="color:var(--dim)">Desteklenmeyen kontroller otomatik olarak dijital karşılığına düşer.</span>`;
+}
+function buildZoom(){
+  const row=$("#zoomRow"); row.innerHTML="";
+  const hw = caps.zoom, maxZ = hw ? Math.min(caps.zoom.max, 10) : 6;
+  const steps=[1,2,3,5].filter(z=>z<=maxZ);
+  if(maxZ>=0.6 && hw && caps.zoom.min<1) steps.unshift(0.5);
+  steps.forEach(z=>{
+    const b=document.createElement("button");
+    b.className="zbtn"+(Math.abs(z-S.cam.zoom)<.01?" on":""); b.textContent=(z%1?z.toFixed(1):z)+"×";
+    b.onclick=()=>{ S.cam.zoom=z; uiTick(); buildZoom(); applyTrack(); applyPreview(); updateHud(); save(); };
+    row.appendChild(b);
+  });
+  const sl=document.createElement("input");
+  sl.type="range"; sl.min=hw?caps.zoom.min:1; sl.max=maxZ; sl.step=.1; sl.value=S.cam.zoom;
+  sl.style.flex="1"; sl.style.maxWidth="140px";
+  sl.oninput=()=>{ S.cam.zoom=+sl.value; applyTrack(); applyPreview(); updateHud(); };
+  sl.onchange=()=>{ buildZoom(); save(); };
+  row.appendChild(sl);
+}
+
+/* ================= PREVIEW / FILTERS ================= */
+function filterStr(){
+  const f=S.fx;
+  return `brightness(${f.bri}) contrast(${f.con}) saturate(${f.sat}) sepia(${f.sep}) hue-rotate(${f.hue}deg)${f.blur?` blur(${f.blur}px)`:""}`;
+}
+function applyPreview(){
+  const v=$("#video"), hw=!!caps.zoom;
+  const digital = hw ? 1 : S.cam.zoom;
+  const mir = (S.cam.facing==="user" && S.cam.mirror) ? -1 : 1;
+  v.style.filter = filterStr();
+  v.style.transform = `scaleX(${mir}) scale(${digital})`;
+  $("#frame").style.aspectRatio = S.cam.ratio==="full" ? "" : S.cam.ratio;
+  if(S.cam.ratio==="full"){
+    const st = track && track.getSettings ? track.getSettings() : {};
+    $("#frame").style.aspectRatio = (st.width&&st.height) ? `${st.width}/${st.height}` : "3/4";
+  }
+  $("#vignette").style.setProperty("--vig", S.fx.vig);
+  $("#grid").className = "layer " + S.ui.grid;
+  $("#level").classList.toggle("on", S.ui.level);
+  $("#hud").style.display = S.ui.hud ? "" : "none";
+}
+function updateHud(){
+  const st = track && track.getSettings ? track.getSettings() : {};
+  $("#tagRes").textContent = st.width ? `${st.width}×${st.height}` : "—";
+  $("#tagRatio").textContent = S.cam.ratio==="full" ? "TAM" : S.cam.ratio.replace("/",":");
+  $("#tagZoom").textContent = S.cam.zoom.toFixed(1)+"×";
+  $("#tagMode").textContent = {photo:"FOTO",timer:"TIMER "+(S.cam.timer||3)+"s",burst:"SERİ ×"+S.cam.burst,bracket:"BASAMAK ×3"}[S.mode];
+}
+
+/* ================= WATERMARK PREVIEW ================= */
+function wmCss(){
+  const w=S.wm, fr=$("#frame"), W=fr.clientWidth||360;
+  const el=$("#wmText");
+  const txt = w.upper ? w.text.toLocaleUpperCase("tr") : w.text;
+  el.textContent = txt;
+  const fs = W*w.size/100;
+  el.style.cssText = `
+    left:${w.x*100}%; top:${w.y*100}%;
+    transform:translate(-50%,-50%) rotate(${w.rot}deg);
+    font-family:${w.font}; font-size:${fs}px; font-weight:${w.weight};
+    font-style:${w.italic?"italic":"normal"}; letter-spacing:${fs*w.track/100}px;
+    line-height:${w.lead}; color:${w.color}; opacity:${w.op};
+    text-shadow:${w.shadow? `0 ${fs*0.03}px ${w.shadow/100*fs}px rgba(0,0,0,.85)`:"none"};
+    -webkit-text-stroke:${w.stroke? (fs*w.stroke/100)+"px "+w.strokeC : "0"};
+    padding:${w.bg==="none"?0:`${fs*.3}px ${fs*.55}px`};
+    background:${w.bg==="none"||w.bg==="under"?"transparent":hexA(w.bgC,w.bgO)};
+    border-radius:${w.bg==="pill"?fs:(w.bg==="box"?fs*.18:0)}px;
+    border-bottom:${w.bg==="under"? `${Math.max(1,fs*.06)}px solid ${hexA(w.bgC,w.bgO)}`:"none"};
+    ${w.bg==="bar"?`width:100%;left:50%;border-radius:0;text-align:center;`:""}
+  `;
+  el.hidden = !txt.trim();
+  const l=S.lg, li=$("#wmLogo");
+  if(S.lg.src){
+    li.hidden=false; li.src=S.lg.src;
+    li.style.cssText = `left:${l.x*100}%; top:${l.y*100}%; width:${l.size}%;
+      transform:translate(-50%,-50%) rotate(${l.rot}deg); opacity:${l.op};`;
+  } else li.hidden=true;
+  $("#wmText").classList.toggle("sel", selMark==="wmText");
+  $("#wmLogo").classList.toggle("sel", selMark==="wmLogo");
+}
+function hexA(hex,a){
+  const n=parseInt(hex.slice(1),16);
+  return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${a})`;
+}
+
+/* drag marks */
+function makeDraggable(id, store){
+  const el=$("#"+id);
+  let on=false;
+  el.addEventListener("pointerdown", e=>{
+    on=true; selMark=id; el.setPointerCapture(e.pointerId); el.classList.add("dragging");
+    wmCss(); e.stopPropagation(); e.preventDefault();
+  });
+  el.addEventListener("pointermove", e=>{
+    if(!on) return;
+    const r=$("#frame").getBoundingClientRect();
+    store.x = clamp((e.clientX-r.left)/r.width, 0, 1);
+    store.y = clamp((e.clientY-r.top)/r.height, 0, 1);
+    if(id==="wmText"){ $("#wmX").value=store.x; $("#wmY").value=store.y; $("#wmXV").textContent=Math.round(store.x*100)+"%"; $("#wmYV").textContent=Math.round(store.y*100)+"%"; }
+    wmCss(); e.preventDefault();
+  });
+  const end=e=>{ if(!on)return; on=false; el.classList.remove("dragging"); save(); };
+  el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
+}
+
+/* ================= CAPTURE ================= */
+async function drawFrame(){
+  const v=$("#video");
+  const vw=v.videoWidth, vh=v.videoHeight;
+  if(!vw||!vh) throw new Error("Kamera hazır değil");
+  // aspect crop
+  let ar;
+  if(S.cam.ratio==="full") ar = vw/vh;
+  else { const [a,b]=S.cam.ratio.split("/").map(Number); ar=a/b; }
+  let sw=vw, sh=vh;
+  if(vw/vh > ar) sw = vh*ar; else sh = vw/ar;
+  // digital zoom (only if hardware zoom unavailable)
+  const dz = caps.zoom ? 1 : S.cam.zoom;
+  sw/=dz; sh/=dz;
+  const sx=(vw-sw)/2, sy=(vh-sh)/2;
+  // output size
+  let W=Math.round(sw), H=Math.round(sh);
+  if(S.out.max){ const m=S.out.max, lng=Math.max(W,H); if(lng>m){ const k=m/lng; W=Math.round(W*k); H=Math.round(H*k); } }
+  const cv=$("#out"); cv.width=W; cv.height=H;
+  const ctx=cv.getContext("2d");
+  ctx.save();
+  if(S.cam.facing==="user" && S.cam.mirror){ ctx.translate(W,0); ctx.scale(-1,1); }
+  if("filter" in ctx) ctx.filter = filterStr();
+  ctx.drawImage(v, sx, sy, sw, sh, 0, 0, W, H);
+  ctx.restore();
+  ctx.filter="none";
+  if(S.fx.vig>0){
+    const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.28,W/2,H/2,Math.max(W,H)*0.72);
+    g.addColorStop(0,"rgba(0,0,0,0)"); g.addColorStop(1,`rgba(0,0,0,${S.fx.vig})`);
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  }
+  await drawMarks(ctx,W,H);
+  return cv;
+}
+async function drawMarks(ctx,W,H){
+  const w=S.wm;
+  // logo first (behind text if overlapping is unlikely, order is fine)
+  if(S.lg.src){
+    await new Promise(res=>{
+      const im=new Image(); im.onload=()=>{
+        const lw=W*S.lg.size/100, lh=lw*(im.naturalHeight/im.naturalWidth);
+        ctx.save(); ctx.globalAlpha=S.lg.op;
+        ctx.translate(W*S.lg.x, H*S.lg.y); ctx.rotate(S.lg.rot*Math.PI/180);
+        ctx.drawImage(im,-lw/2,-lh/2,lw,lh); ctx.restore(); res();
+      }; im.onerror=res; im.src=S.lg.src;
+    });
+  }
+  const raw = (w.upper ? w.text.toLocaleUpperCase("tr") : w.text);
+  if(!raw.trim()) return;
+  const lines = raw.split("\n");
+  const fs = W*w.size/100;
+  const font = `${w.italic?"italic ":""}${w.weight} ${fs}px ${w.font}`;
+  try{ await document.fonts.load(font.replace(/^italic /,"")); }catch(e){}
+  ctx.save();
+  ctx.globalAlpha = w.op;
+  ctx.translate(W*w.x, H*w.y);
+  ctx.rotate(w.rot*Math.PI/180);
+  ctx.font = font;
+  try{ ctx.letterSpacing = (fs*w.track/100)+"px"; }catch(e){}
+  ctx.textAlign="center"; ctx.textBaseline="middle";
+  const lh = fs*w.lead;
+  const total = lh*lines.length;
+  const widths = lines.map(l=>ctx.measureText(l).width);
+  const maxW = Math.max(...widths);
+  // background
+  if(w.bg!=="none"){
+    ctx.save(); ctx.globalAlpha = w.op*w.bgO; ctx.fillStyle = w.bgC;
+    const padX=fs*.55, padY=fs*.3;
+    if(w.bg==="bar"){ ctx.fillRect(-W/2 - W*w.x + W*w.x, -total/2-padY, W, total+padY*2);
+      ctx.fillRect(-W, -total/2-padY, W*2, total+padY*2); }
+    else if(w.bg==="under"){ ctx.fillRect(-maxW/2, total/2+padY*.4, maxW, Math.max(1,fs*.06)); }
+    else {
+      const r = w.bg==="pill" ? (total+padY*2)/2 : fs*.18;
+      const x=-maxW/2-padX, y=-total/2-padY, ww=maxW+padX*2, hh=total+padY*2;
+      ctx.beginPath();
+      if(ctx.roundRect) ctx.roundRect(x,y,ww,hh,r); else ctx.rect(x,y,ww,hh);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  if(w.shadow>0){ ctx.shadowColor="rgba(0,0,0,.85)"; ctx.shadowBlur=w.shadow/100*fs; ctx.shadowOffsetY=fs*.03; }
+  lines.forEach((l,i)=>{
+    const y = -total/2 + lh*(i+.5);
+    if(w.stroke>0){
+      ctx.lineJoin="round"; ctx.miterLimit=2;
+      ctx.lineWidth = fs*w.stroke/100*2; ctx.strokeStyle=w.strokeC; ctx.strokeText(l,0,y);
+    }
+    ctx.fillStyle=w.color; ctx.fillText(l,0,y);
+  });
+  ctx.restore();
+}
+
+function flash(){ const f=$("#flashFx"); f.classList.remove("fire"); void f.offsetWidth; f.classList.add("fire"); }
+
+async function shoot(silent){
+  const cv = await drawFrame();
+  if(!silent){ playShutter(); flash(); }
+  const blob = await new Promise(r=>cv.toBlob(r, S.out.fmt, S.out.q));
+  if(!blob) throw new Error("Görüntü oluşturulamadı");
+  const url = URL.createObjectURL(blob);
+  const ext = S.out.fmt==="image/png"?"png":(S.out.fmt==="image/webp"?"webp":"jpg");
+  const d=new Date(), p=n=>String(n).padStart(2,"0");
+  const name = `${S.out.name}_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}_${Math.random().toString(36).slice(2,5)}.${ext}`;
+  shots.unshift({url,blob,name,w:cv.width,h:cv.height,t:d});
+  refreshGallery();
+  if(S.out.auto) download(shots[0]);
+  return shots[0];
+}
+let DL=null, dlReady=false;
+(async()=>{ try{ DL = await claude.use("downloads"); }catch(e){ DL=null; } dlReady=true; })();
+async function download(s){
+  if(DL && DL.save){
+    try{ await DL.save({filename:s.name, data:s.blob}); toast("Kaydedildi: "+s.name); return; }
+    catch(e){ if(e && /cancel|declin|abort/i.test(e.code||e.name||e.message||"")) return; }
+  }
+  try{
+    const a=document.createElement("a"); a.href=s.url; a.download=s.name;
+    document.body.appendChild(a); a.click(); a.remove();
+  }catch(e){ toast("İndirme engellendi"); }
+}
+
+async function capture(){
+  if(busy) return; busy=true; $("#shutter").classList.add("busy");
+  try{
+    const m=S.mode;
+    if(m==="timer" || (m==="photo" && S.cam.timer>0)){
+      let n = S.cam.timer || 3;
+      const cd=$("#countdown");
+      while(n>0){
+        cd.textContent=n; cd.classList.remove("show"); void cd.offsetWidth; cd.classList.add("show");
+        beep(n===1); await sleep(1000); n--;
+      }
+      cd.classList.remove("show");
+      await shoot();
+    } else if(m==="burst"){
+      for(let i=0;i<S.cam.burst;i++){ await shoot(i>0); if(i===0) {} await sleep(S.cam.burstGap); }
+      toast(S.cam.burst+" kare çekildi");
+    } else if(m==="bracket"){
+      const base=S.cam.ev, offs=[-1.3,0,1.3];
+      for(const o of offs){
+        S.cam.ev=base+o; await applyTrack(); await sleep(260); await shoot(o!==offs[0]);
+      }
+      S.cam.ev=base; await applyTrack();
+      toast("3 farklı pozda çekildi");
+    } else {
+      await shoot();
+    }
+  }catch(e){ toast("Hata: "+e.message); }
+  busy=false; $("#shutter").classList.remove("busy");
+}
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+
+/* ================= GALLERY ================= */
+function refreshGallery(){
+  const t=$("#thumb"), c=$("#thumbCount");
+  t.innerHTML = shots.length ? `<img src="${shots[0].url}" alt="">` : "🖼";
+  t.appendChild(c); c.hidden = !shots.length; c.textContent = shots.length;
+  const g=$("#gal"); g.innerHTML="";
+  shots.forEach((s,i)=>{
+    const f=document.createElement("figure");
+    f.innerHTML=`<img src="${s.url}" alt="">`;
+    f.onclick=()=>openViewer(i);
+    g.appendChild(f);
+  });
+  $("#galCount").textContent = shots.length ? `(${shots.length})` : "";
+}
+function openViewer(i){
+  viewIdx=i; const s=shots[i]; if(!s) return;
+  $("#vImg").src=s.url;
+  $("#vInfo").textContent = `${s.w}×${s.h} · ${(s.blob.size/1048576).toFixed(2)} MB`;
+  $("#viewer").classList.add("open");
+}
+
+/* ================= BINDINGS ================= */
+function bindRange(id, obj, key, fmt, after){
+  const el=$("#"+id), v=$("#"+id+"V");
+  const set=()=>{ obj[key]=+el.value; if(v) v.textContent=fmt?fmt(+el.value):el.value; after&&after(); };
+  el.addEventListener("input", set);
+  el.addEventListener("change", save);
+  el.value = obj[key]; set();
+}
+function bindSel(id, obj, key, after){
+  const el=$("#"+id);
+  el.value = obj[key];
+  el.addEventListener("change", ()=>{ obj[key]=el.value; uiTick(); after&&after(); save(); });
+}
+function bindSw(id, obj, key, after){
+  const el=$("#"+id);
+  el.classList.toggle("on", !!obj[key]);
+  el.addEventListener("click", ()=>{ obj[key]=!obj[key]; el.classList.toggle("on", !!obj[key]); uiTick(); after&&after(); save(); });
+}
+function bindColor(id, obj, key, after){
+  const el=$("#"+id); el.value=obj[key];
+  el.addEventListener("input", ()=>{ obj[key]=el.value; after&&after(); });
+  el.addEventListener("change", save);
+}
+
+function wireUI(){
+  const pct = v=>Math.round(v*100)+"%";
+  // watermark
+  $("#wmInput").value = S.wm.text;
+  $("#wmInput").addEventListener("input", e=>{ S.wm.text=e.target.value; wmCss(); });
+  $("#wmInput").addEventListener("change", save);
+  bindSel("wmFont", S.wm, "font", wmCss);
+  bindRange("wmSize", S.wm, "size", v=>v.toFixed(1), wmCss);
+  bindSel("wmWeight", S.wm, "weight", wmCss);
+  bindRange("wmTrack", S.wm, "track", v=>v, wmCss);
+  bindRange("wmLead", S.wm, "lead", v=>v.toFixed(2), wmCss);
+  bindRange("wmRot", S.wm, "rot", v=>v+"°", wmCss);
+  bindRange("wmOp", S.wm, "op", pct, wmCss);
+  bindSw("wmItalic", S.wm, "italic", wmCss);
+  bindSw("wmUpper", S.wm, "upper", wmCss);
+  bindColor("wmColor", S.wm, "color", wmCss);
+  bindRange("wmStroke", S.wm, "stroke", v=>v, wmCss);
+  bindColor("wmStrokeC", S.wm, "strokeC", wmCss);
+  bindRange("wmShadow", S.wm, "shadow", v=>v, wmCss);
+  bindSel("wmBg", S.wm, "bg", wmCss);
+  bindColor("wmBgC", S.wm, "bgC", wmCss);
+  bindRange("wmBgO", S.wm, "bgO", pct, wmCss);
+  bindRange("wmX", S.wm, "x", pct, wmCss);
+  bindRange("wmY", S.wm, "y", pct, wmCss);
+  $$("#posPad button").forEach(b=>b.onclick=()=>{
+    const t = selMark==="wmLogo" ? S.lg : S.wm;
+    t.x=+b.dataset.x; t.y=+b.dataset.y;
+    $("#wmX").value=S.wm.x; $("#wmY").value=S.wm.y;
+    $("#wmXV").textContent=pct(S.wm.x); $("#wmYV").textContent=pct(S.wm.y);
+    uiTick(); wmCss(); save();
+  });
+  $("#pOut").onclick=()=>toast(selMark==="wmLogo"?"Logo konumlanıyor":"Yazı konumlanıyor");
+
+  // logo
+  $("#logoFile").addEventListener("change", e=>{
+    const f=e.target.files && e.target.files[0]; if(!f) return;
+    const r=new FileReader(); r.onload=()=>{ S.lg.src=r.result; selMark="wmLogo"; wmCss(); save(); toast("Logo eklendi"); };
+    r.readAsDataURL(f);
+  });
+  $("#logoClear").onclick=()=>{ S.lg.src=null; selMark="wmText"; wmCss(); save(); };
+  bindRange("lgSize", S.lg, "size", v=>v, wmCss);
+  bindRange("lgOp", S.lg, "op", pct, wmCss);
+  bindRange("lgRot", S.lg, "rot", v=>v+"°", wmCss);
+
+  // camera
+  bindSel("cRes", S.cam, "res", ()=>startCam().catch(()=>{}));
+  bindSel("cRatio", S.cam, "ratio", ()=>{ applyPreview(); wmCss(); updateHud(); });
+  bindSw("cMirror", S.cam, "mirror", applyPreview);
+  bindSel("cFocus", S.cam, "focus", applyTrack);
+  bindRange("cFocusD", S.cam, "focusD", v=>v.toFixed(2), applyTrack);
+  bindSel("cExp", S.cam, "exp", applyTrack);
+  bindRange("cExpT", S.cam, "expT", v=>caps.exposureTime?Math.round(lerp(caps.exposureTime.min,caps.exposureTime.max,v)):"—", applyTrack);
+  bindRange("cISO", S.cam, "iso", v=>caps.iso?Math.round(lerp(caps.iso.min,caps.iso.max,v)):"—", applyTrack);
+  bindSel("cWB", S.cam, "wb", applyTrack);
+  bindRange("cTemp", S.cam, "temp", v=>v+"K", applyTrack);
+  bindSw("cLock", S.cam, "lock", applyTrack);
+  bindSel("cTimer", S.cam, "timer", updateHud);
+  bindRange("cBurst", S.cam, "burst", v=>v, updateHud);
+  bindRange("cBurstGap", S.cam, "burstGap", v=>v, null);
+
+  // image
+  bindRange("fBri", S.fx, "bri", pct, applyPreview);
+  bindRange("fCon", S.fx, "con", pct, applyPreview);
+  bindRange("fSat", S.fx, "sat", pct, applyPreview);
+  bindRange("fSep", S.fx, "sep", pct, applyPreview);
+  bindRange("fHue", S.fx, "hue", v=>v+"°", applyPreview);
+  bindRange("fBlur", S.fx, "blur", v=>v.toFixed(1), applyPreview);
+  bindRange("fVig", S.fx, "vig", pct, applyPreview);
+  bindSel("gType", S.ui, "grid", applyPreview);
+  bindSw("gLevel", S.ui, "level", ()=>{ applyPreview(); if(S.ui.level) enableTilt(); });
+  bindSw("gHud", S.ui, "hud", applyPreview);
+  const PRE={
+    natural:{bri:1,con:1,sat:1,sep:0,hue:0,blur:0,vig:0},
+    vivid:{bri:1.04,con:1.18,sat:1.42,sep:0,hue:0,blur:0,vig:.12},
+    warm:{bri:1.03,con:1.06,sat:1.14,sep:.22,hue:-6,blur:0,vig:.1},
+    cool:{bri:1.02,con:1.1,sat:1.05,sep:0,hue:14,blur:0,vig:.1},
+    cinema:{bri:.97,con:1.3,sat:.88,sep:.1,hue:-4,blur:0,vig:.42},
+    vintage:{bri:1.06,con:.9,sat:.72,sep:.42,hue:-10,blur:0,vig:.5},
+    bw:{bri:1.02,con:1.26,sat:0,sep:0,hue:0,blur:0,vig:.26},
+    food:{bri:1.06,con:1.14,sat:1.3,sep:.12,hue:-8,blur:0,vig:.18}
+  };
+  $$("#presets .chip").forEach(c=>c.onclick=()=>{
+    $$("#presets .chip").forEach(x=>x.classList.remove("on")); c.classList.add("on");
+    S.fx.preset=c.dataset.p; Object.assign(S.fx, PRE[c.dataset.p]);
+    ["fBri","fCon","fSat","fSep","fHue","fBlur","fVig"].forEach(id=>{
+      const key={fBri:"bri",fCon:"con",fSat:"sat",fSep:"sep",fHue:"hue",fBlur:"blur",fVig:"vig"}[id];
+      $("#"+id).value=S.fx[key]; $("#"+id).dispatchEvent(new Event("input"));
+    });
+    uiTick(); applyPreview(); save();
+  });
+  $("#fReset").onclick=()=>{ $$("#presets .chip")[0].click(); };
+
+  // sound
+  bindSw("sOn", S.snd, "on");
+  bindSel("sShutter", S.snd, "shutter", ()=>{ ac(); playShutter(); });
+  bindRange("sVol", S.snd, "vol", pct);
+  bindSw("sBeep", S.snd, "beep");
+  bindSw("sFocus", S.snd, "focus");
+  bindSw("sUi", S.snd, "ui");
+  $("#sUrl").value=S.snd.url;
+  $("#sUrl").addEventListener("change", e=>{ S.snd.url=e.target.value.trim(); save(); });
+  $("#sTest").onclick=()=>{ ac(); playShutter(); };
+
+  // output
+  bindSel("oFmt", S.out, "fmt");
+  bindRange("oQ", S.out, "q", pct);
+  bindSel("oMax", S.out, "max");
+  $("#oName").value=S.out.name;
+  $("#oName").addEventListener("change", e=>{ S.out.name=e.target.value.trim()||"Oppus"; save(); });
+  bindSw("oAuto", S.out, "auto");
+  bindSw("oPersist", S.out, "persist", save);
+  $("#oResetAll").onclick=()=>{ try{localStorage.removeItem("oppus_v1");}catch(e){} location.reload(); };
+
+  // gallery
+  $("#galAll").onclick=()=>{ if(!shots.length) return toast("Çekim yok"); shots.forEach((s,i)=>setTimeout(()=>download(s), i*300)); };
+  $("#galClear").onclick=()=>{ shots.forEach(s=>URL.revokeObjectURL(s.url)); shots=[]; refreshGallery(); toast("Galeri temizlendi"); };
+
+  // header
+  $("#bFlash").onclick=()=>{
+    if(!caps.torch) return toast("Bu kamerada ışık kontrolü yok");
+    S.cam.torch=!S.cam.torch; $("#bFlash").classList.toggle("on",S.cam.torch); uiTick(); applyTrack();
+  };
+  $("#bTimer").onclick=()=>{
+    const seq=[0,3,5,10]; S.cam.timer = seq[(seq.indexOf(+S.cam.timer)+1)%4];
+    $("#cTimer").value=S.cam.timer; $("#bTimer").classList.toggle("on", S.cam.timer>0);
+    toast(S.cam.timer? S.cam.timer+" saniye geri sayım" : "Zamanlayıcı kapalı"); uiTick(); updateHud(); save();
+  };
+  $("#bGrid").onclick=()=>{
+    const seq=["","thirds","thirds center","diag"]; S.ui.grid = seq[(seq.indexOf(S.ui.grid)+1)%4];
+    $("#gType").value=S.ui.grid; $("#bGrid").classList.toggle("on", !!S.ui.grid); uiTick(); applyPreview(); save();
+  };
+  const openSheet=o=>{ $("#sheet").classList.toggle("open",o); $("#scrim").classList.toggle("on",o); };
+  $("#bSet").onclick=()=>{ uiTick(); openSheet(true); };
+  $("#bClose").onclick=()=>openSheet(false);
+  $("#scrim").onclick=()=>openSheet(false);
+  $$(".tab").forEach(t=>t.onclick=()=>{
+    $$(".tab").forEach(x=>x.classList.remove("on")); t.classList.add("on");
+    $$(".pane").forEach(p=>p.classList.remove("on")); $("#"+t.dataset.pane).classList.add("on"); uiTick();
+  });
+  $("#thumb").onclick=()=>{ if(!shots.length) return toast("Henüz çekim yok"); openViewer(0); };
+  $("#bSwitch").onclick=async()=>{
+    S.cam.facing = S.cam.facing==="user" ? "environment" : "user";
+    uiTick(); try{ await startCam(); applyPreview(); }catch(e){ toast("Kamera değiştirilemedi"); } save();
+  };
+  $("#shutter").onclick=()=>{ ac(); capture(); };
+  $$(".mode").forEach(m=>m.onclick=()=>{
+    $$(".mode").forEach(x=>x.classList.remove("on")); m.classList.add("on");
+    S.mode=m.dataset.mode; uiTick(); updateHud(); save();
+  });
+  bindRange("ev", S.cam, "ev", v=>v.toFixed(1), ()=>{ applyTrack(); });
+
+  // viewer
+  $("#vClose").onclick=()=>$("#viewer").classList.remove("open");
+  $("#vDl").onclick=()=>{ if(shots[viewIdx]) download(shots[viewIdx]); };
+  $("#vDel").onclick=()=>{
+    const s=shots[viewIdx]; if(!s) return;
+    URL.revokeObjectURL(s.url); shots.splice(viewIdx,1); refreshGallery();
+    $("#viewer").classList.remove("open");
+  };
+
+  // tap to focus
+  $("#frame").addEventListener("pointerdown", e=>{
+    if(e.target.classList.contains("mark")) return;
+    const r=$("#frame").getBoundingClientRect();
+    const fr=$("#focusRing");
+    fr.style.left=(e.clientX-r.left)+"px"; fr.style.top=(e.clientY-r.top)+"px";
+    fr.classList.remove("show"); void fr.offsetWidth; fr.classList.add("show");
+    setTimeout(()=>fr.classList.remove("show"),900);
+    focusBeep();
+    if(track && caps.focusMode && caps.focusMode.includes("single-shot")){
+      track.applyConstraints({advanced:[{focusMode:"single-shot"}]}).catch(()=>{});
+    }
+  });
+
+  // double tap = switch camera
+  let lastTap=0;
+  $("#frame").addEventListener("pointerup", e=>{
+    const n=Date.now(); if(n-lastTap<280 && !e.target.classList.contains("mark")) $("#bSwitch").click();
+    lastTap=n;
+  });
+
+  // pinch zoom
+  let pinch=null;
+  $("#frame").addEventListener("touchstart", e=>{
+    if(e.touches.length===2) pinch={d:dist(e.touches), z:S.cam.zoom};
+  },{passive:true});
+  $("#frame").addEventListener("touchmove", e=>{
+    if(e.touches.length===2 && pinch){
+      const maxZ = caps.zoom ? caps.zoom.max : 6, minZ = caps.zoom ? caps.zoom.min : 1;
+      S.cam.zoom = clamp(pinch.z * (dist(e.touches)/pinch.d), minZ, maxZ);
+      applyTrack(); applyPreview(); updateHud();
+    }
+  },{passive:true});
+  $("#frame").addEventListener("touchend", ()=>{ if(pinch){ pinch=null; buildZoom(); save(); } },{passive:true});
+  const dist=t=>Math.hypot(t[0].clientX-t[1].clientX, t[0].clientY-t[1].clientY);
+
+  // keyboard (desktop)
+  addEventListener("keydown", e=>{
+    if(e.target.matches("input,textarea,select")) return;
+    if(e.code==="Space"){ e.preventDefault(); $("#shutter").click(); }
+    if(e.key==="g") $("#bGrid").click();
+    if(e.key==="t") $("#bTimer").click();
+    if(e.key==="s") $("#bSet").click();
+  });
+
+  addEventListener("resize", ()=>{ wmCss(); });
+}
+
+/* level */
+let tiltOn=false;
+function enableTilt(){
+  if(tiltOn) return;
+  const go=()=>{
+    tiltOn=true;
+    addEventListener("deviceorientation", e=>{
+      const g = e.gamma||0;
+      const el=$("#level");
+      el.querySelector("i").style.transform=`rotate(${clamp(-g,-45,45)}deg)`;
+      el.classList.toggle("flat", Math.abs(g)<1.5);
+    });
+  };
+  if(typeof DeviceOrientationEvent!=="undefined" && DeviceOrientationEvent.requestPermission){
+    DeviceOrientationEvent.requestPermission().then(r=>{ if(r==="granted") go(); else toast("Hareket izni verilmedi"); }).catch(()=>{});
+  } else go();
+}
+
+/* ================= BOOT ================= */
+load();
+wireUI();
+makeDraggable("wmText", S.wm);
+makeDraggable("wmLogo", S.lg);
+applyPreview(); wmCss(); refreshGallery(); updateHud();
+$("#bTimer").classList.toggle("on", S.cam.timer>0);
+$("#bGrid").classList.toggle("on", !!S.ui.grid);
+$$(".mode").forEach(m=>m.classList.toggle("on", m.dataset.mode===S.mode));
+
+$("#bStart").onclick = async ()=>{
+  ac();
+  $("#err").textContent="";
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    $("#err").textContent="Bu tarayıcı kamera erişimini desteklemiyor."; return;
+  }
+  try{
+    await startCam(); applyPreview(); wmCss(); uiTick();
+  }catch(e){
+    const m = e && e.name;
+    $("#err").textContent =
+      m==="NotAllowedError" ? "Kamera izni reddedildi. Tarayıcı ayarlarından bu site için kamerayı etkinleştir ve tekrar dene." :
+      m==="NotFoundError" ? "Kamera bulunamadı." :
+      m==="NotReadableError" ? "Kamera başka bir uygulama tarafından kullanılıyor." :
+      "Kamera açılamadı: "+(e.message||m||"bilinmeyen hata");
+  }
+};
+document.addEventListener("visibilitychange", ()=>{ if(document.hidden) save(); });
+try{ if(document.fonts) document.fonts.ready.then(()=>wmCss()); }catch(e){}
+</script>
+</body>
+</html>
