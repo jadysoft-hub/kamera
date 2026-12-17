@@ -1,0 +1,2250 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0d">
+<title>OppulusCam</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bebas-neue@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/playfair-display@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/montserrat@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/oswald@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/lobster@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/great-vibes@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cinzel@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/pacifico@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/dancing-script@5/index.css">
+<style>
+:root{
+  --bg:#0b0b0d; --panel:#141417; --panel2:#1c1c21; --line:#2a2a31;
+  --txt:#f2f2f4; --dim:#9a9aa6; --accent:#ffb02e; --accent2:#ff6a2b; --ok:#45d483; --bad:#ff5a5a;
+  --safeT:env(safe-area-inset-top,0px); --safeB:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{
+  background:var(--bg);color:var(--txt);overflow:hidden;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-user-select:none;user-select:none;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,select,textarea{font:inherit}
+
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+header{
+  padding:calc(var(--safeT) + 8px) 10px 8px;display:flex;align-items:center;gap:6px;
+  background:linear-gradient(180deg,#000 0%,rgba(0,0,0,.35) 100%);z-index:5;
+}
+.brand{font-family:"Bebas Neue",Impact,sans-serif;font-size:22px;letter-spacing:1.5px;line-height:1;white-space:nowrap;
+  background:linear-gradient(92deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand sup{font-size:9px;letter-spacing:0;-webkit-text-fill-color:var(--dim)}
+.spacer{flex:1}
+.ico{
+  width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-size:15px;flex:none;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);transition:.15s;
+}
+.ico:active{transform:scale(.92)}
+.ico.on{background:rgba(255,176,46,.18);border-color:var(--accent);color:var(--accent)}
+
+main{flex:1;position:relative;display:grid;place-items:center;overflow:hidden;background:#000}
+#frame{
+  position:relative;width:100%;max-width:100%;max-height:100%;overflow:hidden;background:#000;
+  aspect-ratio:3/4;margin:auto;touch-action:none;
+}
+#video{width:100%;height:100%;object-fit:cover;display:block;background:#000}
+.layer{position:absolute;inset:0;pointer-events:none}
+#ovl{width:100%;height:100%}
+
+#grid.thirds::before,#grid.thirds::after{content:"";position:absolute;inset:0}
+#grid.thirds::before{background:
+  linear-gradient(to right,transparent 33.2%,rgba(255,255,255,.4) 33.2%,rgba(255,255,255,.4) 33.5%,transparent 33.5%,transparent 66.4%,rgba(255,255,255,.4) 66.4%,rgba(255,255,255,.4) 66.7%,transparent 66.7%)}
+#grid.thirds::after{background:
+  linear-gradient(to bottom,transparent 33.2%,rgba(255,255,255,.4) 33.2%,rgba(255,255,255,.4) 33.5%,transparent 33.5%,transparent 66.4%,rgba(255,255,255,.4) 66.4%,rgba(255,255,255,.4) 66.7%,transparent 66.7%)}
+#grid.center::before{content:"";position:absolute;left:50%;top:50%;width:46px;height:46px;transform:translate(-50%,-50%);
+  border:1px solid rgba(255,255,255,.5);border-radius:50%}
+#grid.diag::before{content:"";position:absolute;inset:0;background:
+  linear-gradient(to bottom right,transparent calc(50% - .5px),rgba(255,255,255,.35) 50%,transparent calc(50% + .5px)),
+  linear-gradient(to bottom left,transparent calc(50% - .5px),rgba(255,255,255,.35) 50%,transparent calc(50% + .5px))}
+#vignette{background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,var(--vig,0)) 100%)}
+
+#wmWrap{position:absolute;inset:0}
+.mark{
+  position:absolute;transform-origin:center center;pointer-events:auto;cursor:grab;touch-action:none;
+  white-space:pre;line-height:1.1;text-align:center;
+}
+.mark.dragging{cursor:grabbing}
+body.tuning .mark.sel{outline:1px dashed rgba(255,176,46,.9);outline-offset:6px}
+#wmLogo{display:block}
+
+#focusRing{position:absolute;width:76px;height:76px;border:2px solid var(--accent);border-radius:8px;
+  transform:translate(-50%,-50%) scale(1.4);opacity:0;transition:.25s;pointer-events:none}
+#focusRing.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#flashFx{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#flashFx.fire{animation:fl .32s ease-out}
+@keyframes fl{0%{opacity:.92}100%{opacity:0}}
+#countdown{position:absolute;inset:0;display:grid;place-items:center;font-size:96px;font-weight:200;
+  color:#fff;text-shadow:0 2px 30px rgba(0,0,0,.6);opacity:0;pointer-events:none}
+#countdown.show{opacity:1;animation:pop .9s ease-out}
+@keyframes pop{0%{transform:scale(.6);opacity:0}25%{transform:scale(1);opacity:1}100%{transform:scale(1.25);opacity:0}}
+
+#level{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:150px;height:2px;display:none;pointer-events:none}
+#level.on{display:block}
+#level i{position:absolute;inset:0;background:rgba(255,255,255,.75);border-radius:2px;display:block;
+  transform-origin:center;transition:.08s linear}
+#level.flat i{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+
+#hud{position:absolute;left:0;right:0;top:0;bottom:auto;height:auto;padding:10px 12px;display:flex;
+  align-items:flex-start;align-content:flex-start;gap:6px;flex-wrap:wrap;
+  font-size:10px;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none}
+.tag{background:rgba(0,0,0,.45);padding:3px 7px;border-radius:6px;letter-spacing:.5px;font-weight:600;
+  flex:none;align-self:flex-start;line-height:1.4}
+.tag.rec{color:var(--accent)}
+
+#quick{padding:8px 12px 0;display:flex;flex-direction:column;gap:8px;background:#000}
+#zoomRow{display:flex;justify-content:center;gap:6px;align-items:center}
+.zbtn{min-width:40px;height:30px;padding:0 10px;border-radius:999px;background:rgba(255,255,255,.08);
+  font-size:12px;font-weight:700;display:grid;place-items:center;border:1px solid transparent;flex:none}
+.zbtn.on{background:var(--accent);color:#1a1200;border-color:var(--accent)}
+#evRow{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--dim)}
+#evRow input{flex:1;min-width:0}
+input[type=range]{-webkit-appearance:none;appearance:none;height:24px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:3px;background:#39394a}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;
+  background:var(--accent);margin-top:-7.5px;box-shadow:0 1px 6px rgba(0,0,0,.6)}
+input[type=range]::-moz-range-track{height:3px;border-radius:3px;background:#39394a}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--accent)}
+
+#modes{display:flex;justify-content:center;gap:4px;padding:8px 8px 2px;background:#000;overflow-x:auto}
+.mode{padding:5px 12px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:1px;color:var(--dim);white-space:nowrap;flex:none}
+.mode.on{color:var(--accent);background:rgba(255,176,46,.12)}
+footer{
+  padding:6px 18px calc(var(--safeB) + 12px);display:flex;align-items:center;justify-content:space-between;
+  gap:14px;background:#000;
+}
+#shutter{width:74px;height:74px;border-radius:50%;background:#fff;border:4px solid rgba(255,255,255,.3);
+  background-clip:padding-box;display:grid;place-items:center;transition:.1s;flex:none}
+#shutter:active{transform:scale(.9)}
+#shutter.busy{background:var(--accent)}
+#thumb{width:50px;height:50px;border-radius:14px;background:var(--panel2);border:1px solid var(--line);
+  overflow:hidden;display:grid;place-items:center;position:relative;font-size:18px;color:var(--dim);flex:none}
+#thumb img{width:100%;height:100%;object-fit:cover}
+#thumb b{position:absolute;right:-4px;top:-4px;background:var(--accent);color:#1a1200;font-size:10px;
+  min-width:18px;height:18px;border-radius:9px;display:grid;place-items:center;padding:0 4px}
+
+.sheet{
+  position:fixed;left:0;right:0;bottom:0;max-height:88vh;background:var(--panel);z-index:40;
+  border-radius:20px 20px 0 0;border-top:1px solid var(--line);display:flex;flex-direction:column;
+  transform:translateY(102%);transition:transform .28s cubic-bezier(.3,.8,.3,1);
+  box-shadow:0 -20px 60px rgba(0,0,0,.6);
+}
+.sheet.open{transform:translateY(0)}
+.sheet>header{background:none;padding:14px 14px 6px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+.sheet h3{margin:0;font-size:15px;font-weight:700}
+.grab{position:absolute;left:50%;top:7px;transform:translateX(-50%);width:38px;height:4px;border-radius:4px;background:#3a3a45}
+.tabs{display:flex;gap:4px;padding:8px 10px;overflow-x:auto;border-bottom:1px solid var(--line)}
+.tab{padding:7px 12px;border-radius:10px;font-size:12px;font-weight:600;color:var(--dim);background:var(--panel2);white-space:nowrap;flex:none}
+.tab.on{color:#1a1200;background:var(--accent)}
+.body{overflow-y:auto;padding:12px 14px calc(var(--safeB) + 24px);-webkit-overflow-scrolling:touch}
+.pane{display:none}.pane.on{display:block}
+.row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.row:last-child{border-bottom:0}
+.row label{flex:1;font-size:13px}
+.row .val{font-size:11px;color:var(--accent);min-width:46px;text-align:right;font-variant-numeric:tabular-nums}
+.row input[type=range]{flex:1.4;min-width:100px}
+.row select,.row input[type=text],.row input[type=url]{
+  background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:var(--txt);
+  font-size:13px;max-width:58%;min-width:0;
+}
+.row input[type=color]{width:52px;height:34px;border:0;background:none;padding:0;flex:none}
+textarea{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:12px;color:var(--txt);
+  padding:10px;font-size:14px;resize:vertical;min-height:62px}
+.sub{font-size:11px;color:var(--dim);margin:4px 0 10px;line-height:1.5}
+h4{margin:16px 0 6px;font-size:11px;letter-spacing:1.4px;color:var(--dim);text-transform:uppercase}
+h4:first-child{margin-top:0}
+.sw{width:46px;height:27px;border-radius:999px;background:#33333d;position:relative;transition:.18s;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#fff;transition:.18s}
+.sw.on{background:var(--accent)}.sw.on::after{transform:translateX(19px)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:7px 11px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);font-size:12px}
+.chip.on{background:rgba(255,176,46,.16);border-color:var(--accent);color:var(--accent)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:190px}
+.pad button{aspect-ratio:1.6;border-radius:10px;background:var(--panel2);border:1px solid var(--line);font-size:14px;color:var(--dim)}
+.pad button:active{background:var(--accent);color:#1a1200}
+.btn{padding:11px 14px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);font-size:13px;font-weight:600;flex:1;text-align:center}
+.btn.primary{background:linear-gradient(92deg,var(--accent),var(--accent2));color:#1a1200;border:0}
+.btn.danger{color:var(--bad)}
+.btns{display:flex;gap:8px;margin-top:14px}
+.hint{font-size:11px;color:var(--dim);background:rgba(255,255,255,.04);border:1px solid var(--line);
+  border-radius:10px;padding:9px 11px;line-height:1.55;margin-top:10px}
+
+.gal{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.gal figure{margin:0;position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#000}
+.gal img{width:100%;height:100%;object-fit:cover}
+#viewer{position:fixed;inset:0;background:#000;z-index:60;display:none;flex-direction:column}
+#viewer.open{display:flex}
+#viewer .vtop{padding:calc(var(--safeT) + 10px) 12px 10px;display:flex;gap:8px;align-items:center}
+#viewer .vimg{flex:1;display:grid;place-items:center;overflow:hidden;padding:6px}
+#viewer img{max-width:100%;max-height:100%;object-fit:contain}
+#viewer .vbot{padding:10px 14px calc(var(--safeB) + 16px);display:flex;gap:8px}
+
+#start{position:fixed;inset:0;z-index:80;background:radial-gradient(circle at 50% 30%,#1a1a20,#07070a);
+  display:grid;place-items:center;padding:24px;text-align:center}
+#start.hide{display:none}
+#start .logo{font-family:"Bebas Neue",Impact,sans-serif;font-size:52px;letter-spacing:3px;line-height:.95;
+  background:linear-gradient(92deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+#start p{color:var(--dim);font-size:13px;line-height:1.6;max-width:320px;margin:10px auto 22px}
+#start button{padding:15px 34px;border-radius:999px;background:linear-gradient(92deg,var(--accent),var(--accent2));
+  color:#1a1200;font-weight:800;letter-spacing:1px;font-size:15px}
+#err{color:var(--bad);font-size:12px;margin-top:16px;max-width:320px;line-height:1.5}
+#scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:30;opacity:0;pointer-events:none;transition:.25s}
+#scrim.on{opacity:1;pointer-events:auto}
+#toast{position:fixed;left:50%;bottom:calc(var(--safeB) + 120px);transform:translate(-50%,10px);z-index:90;
+  background:rgba(20,20,24,.95);border:1px solid var(--line);padding:10px 16px;border-radius:999px;font-size:12px;
+  opacity:0;pointer-events:none;transition:.22s;max-width:86vw;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <header>
+    <div class="brand">OPPULUSCAM<sup>™</sup></div>
+    <div class="spacer"></div>
+    <button class="ico" id="bFlash" title="Flaş / Işık">⚡</button>
+    <button class="ico" id="bTimer" title="Zamanlayıcı">⏱</button>
+    <button class="ico" id="bGrid" title="Izgara">▦</button>
+    <button class="ico" id="bSet" title="Ayarlar">⚙</button>
+  </header>
+
+  <main>
+    <div id="frame">
+      <video id="video" playsinline autoplay muted></video>
+      <div class="layer" id="grid"></div>
+      <div class="layer" id="vignette"></div>
+      <canvas class="layer" id="ovl"></canvas>
+      <div id="wmWrap">
+        <div class="mark" id="wmText">Pergeli Restoran</div>
+        <img class="mark" id="wmLogo" alt="" hidden>
+      </div>
+      <div class="layer" id="hud">
+        <span class="tag" id="tagRes">—</span>
+        <span class="tag" id="tagRatio">3:4</span>
+        <span class="tag" id="tagZoom">1.0×</span>
+        <span class="tag rec" id="tagMode">FOTO</span>
+      </div>
+      <div id="level"><i></i></div>
+      <div id="focusRing"></div>
+      <div id="flashFx"></div>
+      <div id="countdown"></div>
+    </div>
+  </main>
+
+  <div id="quick">
+    <div id="zoomRow"></div>
+    <div id="evRow">
+      <span>EV</span>
+      <input type="range" id="ev" min="-2" max="2" step="0.1" value="0">
+      <span class="val" id="evV">0.0</span>
+    </div>
+  </div>
+
+  <div id="modes">
+    <button class="mode on" data-mode="photo">FOTOĞRAF</button>
+    <button class="mode" data-mode="timer">ZAMANLAYICI</button>
+    <button class="mode" data-mode="burst">SERİ ÇEKİM</button>
+    <button class="mode" data-mode="bracket">POZ BASAMAK</button>
+  </div>
+
+  <footer>
+    <button id="thumb">🖼<b id="thumbCount" hidden>0</b></button>
+    <button id="shutter" aria-label="Çek"></button>
+    <button class="ico" id="bSwitch" style="width:50px;height:50px;font-size:20px">🔄</button>
+  </footer>
+</div>
+
+<div id="scrim"></div>
+
+<div class="sheet" id="sheet">
+  <div class="grab"></div>
+  <header><h3>Ayarlar</h3><div class="spacer"></div><button class="ico" id="bClose">✕</button></header>
+  <div class="tabs">
+    <button class="tab on" data-pane="p7">Tasarım</button>
+    <button class="tab" data-pane="p8">Filigran</button>
+    <button class="tab" data-pane="p1">Yazı / Logo</button>
+    <button class="tab" data-pane="p2">Kamera</button>
+    <button class="tab" data-pane="p3">Görüntü</button>
+    <button class="tab" data-pane="p4">Ses</button>
+    <button class="tab" data-pane="p5">Kayıt</button>
+    <button class="tab" data-pane="p6">Galeri</button>
+  </div>
+  <div class="body">
+
+    <!-- ===== DESIGNS ===== -->
+    <div class="pane on" id="p7">
+      <h4>Marka Tasarımı</h4>
+      <div class="chips" id="dzList"></div>
+      <div class="sub" style="margin-top:10px">Hazır bir tasarım seç; marka bilgilerin kadrajda otomatik yerleşir ve fotoğrafa gömülür.</div>
+
+      <h4>Marka Bilgileri</h4>
+      <div class="row"><label>Marka adı</label><input type="text" id="dzBrand"></div>
+      <div class="row"><label>Slogan / alt yazı</label><input type="text" id="dzSlogan"></div>
+      <div class="row"><label>İletişim / hesap</label><input type="text" id="dzContact"></div>
+      <div class="row"><label>Kuruluş yılı</label><input type="text" id="dzYear"></div>
+      <div class="row"><label>Tarih damgası ekle</label><div class="sw" id="dzDate"></div></div>
+
+      <h4>Görünüm</h4>
+      <div class="row"><label>Yazı tipi</label>
+        <select id="dzFont">
+          <option value="auto">Tasarıma göre</option>
+          <option value="'Bebas Neue',Impact,sans-serif">Bebas Neue</option>
+          <option value="'Playfair Display',Georgia,serif">Playfair Display</option>
+          <option value="'Cinzel',Georgia,serif">Cinzel</option>
+          <option value="'Oswald',Impact,sans-serif">Oswald</option>
+          <option value="'Montserrat',Helvetica,sans-serif">Montserrat</option>
+          <option value="'Lobster',cursive">Lobster</option>
+          <option value="'Pacifico',cursive">Pacifico</option>
+          <option value="'Great Vibes',cursive">Great Vibes</option>
+          <option value="'Dancing Script',cursive">Dancing Script</option>
+        </select>
+      </div>
+      <div class="row"><label>Vurgu rengi</label><input type="color" id="dzAccent"></div>
+      <div class="row"><label>Yazı rengi</label><input type="color" id="dzInk"></div>
+      <div class="row"><label>Boyut</label><input type="range" id="dzScale" min="0.5" max="2" step="0.02"><span class="val" id="dzScaleV"></span></div>
+      <div class="row"><label>Kenar boşluğu</label><input type="range" id="dzMargin" min="0" max="2.5" step="0.05"><span class="val" id="dzMarginV"></span></div>
+      <div class="row"><label>Saydamlık</label><input type="range" id="dzOp" min="0.1" max="1" step="0.01"><span class="val" id="dzOpV"></span></div>
+      <div class="row"><label>Köşe (rozet/mühür/etiket)</label>
+        <select id="dzCorner"><option value="tl">Sol üst</option><option value="tr">Sağ üst</option><option value="bl">Sol alt</option><option value="br">Sağ alt</option></select>
+      </div>
+
+      <h4>Çerçeve</h4>
+      <div class="chips" id="frList"></div>
+      <div class="row" style="margin-top:6px"><label>Çerçeve rengi</label><input type="color" id="frColor"></div>
+      <div class="row"><label>Çerçeve kalınlığı</label><input type="range" id="frW" min="0.3" max="2.5" step="0.05"><span class="val" id="frWV"></span></div>
+
+      <div class="hint">Tasarımlar çerçevenin içine hizalanır. «Yazı / Logo» sekmesindeki sürüklenebilir yazı ve PNG logo bunun üstüne eklenir.</div>
+    </div>
+
+    <!-- ===== FILIGRAN ===== -->
+    <div class="pane" id="p8">
+      <h4>Filigran Deseni</h4>
+      <div class="chips" id="wkList"></div>
+      <div class="sub" style="margin-top:10px">Fotoğrafın tamamını kaplayan, yarı saydam marka filigranı. Tasarım ve serbest yazı bunun üstünde kalır.</div>
+
+      <h4>İçerik</h4>
+      <div class="row"><label>Filigran yazısı</label><input type="text" id="wkText" placeholder="Boş = marka adı"></div>
+      <div class="row"><label>Yazı yerine logoyu kullan</label><div class="sw" id="wkLogo"></div></div>
+      <div class="row"><label>Yazı tipi</label>
+        <select id="wkFont">
+          <option value="auto">Tasarımla aynı</option>
+          <option value="'Bebas Neue',Impact,sans-serif">Bebas Neue</option>
+          <option value="'Playfair Display',Georgia,serif">Playfair Display</option>
+          <option value="'Cinzel',Georgia,serif">Cinzel</option>
+          <option value="'Oswald',Impact,sans-serif">Oswald</option>
+          <option value="'Montserrat',Helvetica,sans-serif">Montserrat</option>
+          <option value="'Lobster',cursive">Lobster</option>
+          <option value="'Pacifico',cursive">Pacifico</option>
+          <option value="'Great Vibes',cursive">Great Vibes</option>
+          <option value="'Dancing Script',cursive">Dancing Script</option>
+        </select>
+      </div>
+      <div class="row"><label>Kalınlık</label>
+        <select id="wkWeight"><option value="300">İnce</option><option value="400">Normal</option><option value="600">Yarı kalın</option><option value="700">Kalın</option><option value="900">Çok kalın</option></select>
+      </div>
+      <div class="row"><label>Sadece kontur (içi boş)</label><div class="sw" id="wkOutline"></div></div>
+
+      <h4>Yerleşim</h4>
+      <div class="row"><label>Boyut</label><input type="range" id="wkSize" min="1" max="40" step="0.2"><span class="val" id="wkSizeV"></span></div>
+      <div class="row"><label>Saydamlık</label><input type="range" id="wkOp" min="0.02" max="1" step="0.01"><span class="val" id="wkOpV"></span></div>
+      <div class="row"><label>Açı</label><input type="range" id="wkAngle" min="-90" max="90" step="1"><span class="val" id="wkAngleV"></span></div>
+      <div class="row"><label>Yatay aralık</label><input type="range" id="wkGapX" min="0.2" max="6" step="0.1"><span class="val" id="wkGapXV"></span></div>
+      <div class="row"><label>Dikey aralık</label><input type="range" id="wkGapY" min="1" max="10" step="0.1"><span class="val" id="wkGapYV"></span></div>
+      <div class="row"><label>Renk</label><input type="color" id="wkColor"></div>
+      <div class="hint">«Logo Deseni» için önce «Yazı / Logo» sekmesinden bir PNG logo seç. Filigran, önizlemede ne görüyorsan fotoğrafa aynen gömülür.</div>
+    </div>
+
+    <!-- ===== WATERMARK ===== -->
+    <div class="pane" id="p1">
+      <h4>Kadraj Yazısı</h4>
+      <textarea id="wmInput" placeholder="Yazı… (Enter ile alt satır)"></textarea>
+      <div class="sub">Yazıyı kadrajda <b>parmağınla sürükleyerek</b> istediğin yere taşı. Çekim bu haliyle kaydedilir.</div>
+
+      <div class="row"><label>Yazı tipi</label>
+        <select id="wmFont">
+          <optgroup label="Dekoratif">
+            <option value="'Bebas Neue',Impact,sans-serif">Bebas Neue</option>
+            <option value="'Playfair Display',Georgia,serif">Playfair Display</option>
+            <option value="'Cinzel',Georgia,serif">Cinzel</option>
+            <option value="'Oswald',Impact,sans-serif">Oswald</option>
+            <option value="'Montserrat',Helvetica,sans-serif">Montserrat</option>
+            <option value="'Lobster',cursive">Lobster</option>
+            <option value="'Pacifico',cursive">Pacifico</option>
+            <option value="'Great Vibes',cursive">Great Vibes</option>
+            <option value="'Dancing Script',cursive">Dancing Script</option>
+          </optgroup>
+          <optgroup label="Sistem">
+            <option value="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif">Sistem Sans</option>
+            <option value="Georgia,'Times New Roman',serif">Georgia</option>
+            <option value="'Times New Roman',serif">Times</option>
+            <option value="'Courier New',monospace">Courier</option>
+            <option value="Verdana,sans-serif">Verdana</option>
+            <option value="'Trebuchet MS',sans-serif">Trebuchet</option>
+            <option value="Impact,sans-serif">Impact</option>
+          </optgroup>
+        </select>
+      </div>
+      <div class="row"><label>Boyut</label><input type="range" id="wmSize" min="1.5" max="22" step="0.1"><span class="val" id="wmSizeV"></span></div>
+      <div class="row"><label>Kalınlık</label>
+        <select id="wmWeight"><option value="300">İnce</option><option value="400">Normal</option><option value="600">Yarı kalın</option><option value="700">Kalın</option><option value="900">Çok kalın</option></select>
+      </div>
+      <div class="row"><label>Harf aralığı</label><input type="range" id="wmTrack" min="-5" max="40" step="1"><span class="val" id="wmTrackV"></span></div>
+      <div class="row"><label>Satır aralığı</label><input type="range" id="wmLead" min="0.8" max="2" step="0.05"><span class="val" id="wmLeadV"></span></div>
+      <div class="row"><label>Döndür</label><input type="range" id="wmRot" min="-180" max="180" step="1"><span class="val" id="wmRotV"></span></div>
+      <div class="row"><label>Saydamlık</label><input type="range" id="wmOp" min="0.05" max="1" step="0.01"><span class="val" id="wmOpV"></span></div>
+      <div class="row"><label>İtalik</label><div class="sw" id="wmItalic"></div></div>
+      <div class="row"><label>Büyük harf</label><div class="sw" id="wmUpper"></div></div>
+
+      <h4>Renk & Efekt</h4>
+      <div class="row"><label>Yazı rengi</label><input type="color" id="wmColor"></div>
+      <div class="row"><label>Kontur kalınlığı</label><input type="range" id="wmStroke" min="0" max="12" step="0.5"><span class="val" id="wmStrokeV"></span></div>
+      <div class="row"><label>Kontur rengi</label><input type="color" id="wmStrokeC"></div>
+      <div class="row"><label>Gölge</label><input type="range" id="wmShadow" min="0" max="40" step="1"><span class="val" id="wmShadowV"></span></div>
+      <div class="row"><label>Arka plan</label>
+        <select id="wmBg"><option value="none">Yok</option><option value="pill">Yuvarlak kutu</option><option value="box">Köşeli kutu</option><option value="bar">Şerit</option><option value="under">Alt çizgi</option></select>
+      </div>
+      <div class="row"><label>Kutu rengi</label><input type="color" id="wmBgC"></div>
+      <div class="row"><label>Kutu saydamlığı</label><input type="range" id="wmBgO" min="0" max="1" step="0.05"><span class="val" id="wmBgOV"></span></div>
+
+      <h4>Konum</h4>
+      <div class="chips" style="margin-bottom:10px">
+        <button class="chip on" id="selText" style="flex:1">Yazıyı konumla</button>
+        <button class="chip" id="selLogo" style="flex:1">Logoyu konumla</button>
+      </div>
+      <div class="pad" id="posPad">
+        <button data-x=".12" data-y=".10">↖</button><button data-x=".5" data-y=".10">↑</button><button data-x=".88" data-y=".10">↗</button>
+        <button data-x=".12" data-y=".5">←</button><button data-x=".5" data-y=".5">●</button><button data-x=".88" data-y=".5">→</button>
+        <button data-x=".12" data-y=".90">↙</button><button data-x=".5" data-y=".90">↓</button><button data-x=".88" data-y=".90">↘</button>
+      </div>
+      <div class="row"><label>Yatay (X)</label><input type="range" id="wmX" min="0" max="1" step="0.005"><span class="val" id="wmXV"></span></div>
+      <div class="row"><label>Dikey (Y)</label><input type="range" id="wmY" min="0" max="1" step="0.005"><span class="val" id="wmYV"></span></div>
+
+      <h4>Logo Görseli (PNG)</h4>
+      <div class="btns" style="margin-top:0">
+        <label class="btn" style="position:relative;overflow:hidden">Logo seç
+          <input type="file" id="logoFile" accept="image/*" style="position:absolute;inset:0;opacity:0">
+        </label>
+        <button class="btn danger" id="logoClear">Kaldır</button>
+      </div>
+      <div class="row"><label>Logo boyutu</label><input type="range" id="lgSize" min="3" max="60" step="0.5"><span class="val" id="lgSizeV"></span></div>
+      <div class="row"><label>Logo saydamlığı</label><input type="range" id="lgOp" min="0.05" max="1" step="0.01"><span class="val" id="lgOpV"></span></div>
+      <div class="row"><label>Logo döndür</label><input type="range" id="lgRot" min="-180" max="180" step="1"><span class="val" id="lgRotV"></span></div>
+      <div class="hint">Logo da kadrajda sürüklenebilir. Şeffaf PNG en temiz sonucu verir.</div>
+    </div>
+
+    <!-- ===== CAMERA ===== -->
+    <div class="pane" id="p2">
+      <h4>Çözünürlük & Kadraj</h4>
+      <div class="row"><label>Hedef çözünürlük</label>
+        <select id="cRes"><option value="max">En yüksek</option><option value="3840">4K (3840)</option><option value="2560">2.5K (2560)</option><option value="1920">FHD (1920)</option><option value="1280">HD (1280)</option></select>
+      </div>
+      <div class="row"><label>En-boy oranı</label>
+        <select id="cRatio"><option value="3/4">3:4 (dikey)</option><option value="9/16">9:16 (story)</option><option value="1/1">1:1 (kare)</option><option value="4/3">4:3 (yatay)</option><option value="16/9">16:9 (sinema)</option><option value="full">Sensör tam</option></select>
+      </div>
+      <div class="row"><label>Ön kamerayı aynala</label><div class="sw" id="cMirror"></div></div>
+
+      <h4>Odak & Poz</h4>
+      <div class="row"><label>Odak modu</label>
+        <select id="cFocus"><option value="continuous">Sürekli oto</option><option value="single">Tek seferlik</option><option value="manual">Manuel</option></select>
+      </div>
+      <div class="row"><label>Manuel odak</label><input type="range" id="cFocusD" min="0" max="1" step="0.01"><span class="val" id="cFocusDV"></span></div>
+      <div class="row"><label>Poz modu</label>
+        <select id="cExp"><option value="continuous">Oto</option><option value="manual">Manuel</option></select>
+      </div>
+      <div class="row"><label>Poz süresi</label><input type="range" id="cExpT" min="0" max="1" step="0.01"><span class="val" id="cExpTV"></span></div>
+      <div class="row"><label>ISO</label><input type="range" id="cISO" min="0" max="1" step="0.01"><span class="val" id="cISOV"></span></div>
+      <div class="row"><label>Poz + beyaz ayarı kilidi</label><div class="sw" id="cLock"></div></div>
+
+      <h4>Beyaz Ayarı</h4>
+      <div class="row"><label>Mod</label>
+        <select id="cWB"><option value="continuous">Oto</option><option value="manual">Manuel (Kelvin)</option></select>
+      </div>
+      <div class="row"><label>Sıcaklık</label><input type="range" id="cTemp" min="2500" max="9000" step="50"><span class="val" id="cTempV"></span></div>
+
+      <h4>Zamanlayıcı & Seri</h4>
+      <div class="row"><label>Geri sayım</label>
+        <select id="cTimer"><option value="0">Kapalı</option><option value="3">3 sn</option><option value="5">5 sn</option><option value="10">10 sn</option></select>
+      </div>
+      <div class="row"><label>Seri adedi</label><input type="range" id="cBurst" min="2" max="20" step="1"><span class="val" id="cBurstV"></span></div>
+      <div class="row"><label>Seri aralığı (ms)</label><input type="range" id="cBurstGap" min="120" max="1500" step="20"><span class="val" id="cBurstGapV"></span></div>
+      <div class="hint" id="capsBox">Kamera yetenekleri kamera açılınca listelenir.</div>
+    </div>
+
+    <!-- ===== IMAGE ===== -->
+    <div class="pane" id="p3">
+      <h4>Hazır Görünümler</h4>
+      <div class="chips" id="presets">
+        <button class="chip" data-p="natural">Doğal</button>
+        <button class="chip" data-p="vivid">Canlı</button>
+        <button class="chip" data-p="warm">Sıcak</button>
+        <button class="chip" data-p="cool">Soğuk</button>
+        <button class="chip" data-p="cinema">Sinematik</button>
+        <button class="chip" data-p="vintage">Vintage</button>
+        <button class="chip" data-p="bw">Siyah-Beyaz</button>
+        <button class="chip" data-p="food">Yemek</button>
+      </div>
+      <h4>İnce Ayar</h4>
+      <div class="row"><label>Parlaklık</label><input type="range" id="fBri" min="0.4" max="1.8" step="0.01"><span class="val" id="fBriV"></span></div>
+      <div class="row"><label>Kontrast</label><input type="range" id="fCon" min="0.4" max="2" step="0.01"><span class="val" id="fConV"></span></div>
+      <div class="row"><label>Doygunluk</label><input type="range" id="fSat" min="0" max="2.5" step="0.01"><span class="val" id="fSatV"></span></div>
+      <div class="row"><label>Sıcaklık (sepya)</label><input type="range" id="fSep" min="0" max="1" step="0.01"><span class="val" id="fSepV"></span></div>
+      <div class="row"><label>Renk tonu</label><input type="range" id="fHue" min="-60" max="60" step="1"><span class="val" id="fHueV"></span></div>
+      <div class="row"><label>Yumuşatma</label><input type="range" id="fBlur" min="0" max="3" step="0.1"><span class="val" id="fBlurV"></span></div>
+      <div class="row"><label>Vinyet</label><input type="range" id="fVig" min="0" max="0.9" step="0.01"><span class="val" id="fVigV"></span></div>
+      <div class="btns"><button class="btn" id="fReset">İnce ayarları sıfırla</button></div>
+
+      <h4>Yardımcılar</h4>
+      <div class="row"><label>Izgara tipi</label>
+        <select id="gType"><option value="">Kapalı</option><option value="thirds">Üçte bir</option><option value="thirds center">Üçte bir + merkez</option><option value="diag">Köşegen</option></select>
+      </div>
+      <div class="row"><label>Su terazisi</label><div class="sw" id="gLevel"></div></div>
+      <div class="row"><label>Bilgi şeridi (HUD)</label><div class="sw" id="gHud"></div></div>
+    </div>
+
+    <!-- ===== SOUND ===== -->
+    <div class="pane" id="p4">
+      <h4>Ses Efektleri</h4>
+      <div class="row"><label>Sesler açık</label><div class="sw" id="sOn"></div></div>
+      <div class="row"><label>Deklanşör sesi</label>
+        <select id="sShutter">
+          <option value="dslr">DSLR mekanik</option>
+          <option value="mirrorless">Aynasız (yumuşak)</option>
+          <option value="film">Film makinesi</option>
+          <option value="snap">Kısa klik</option>
+          <option value="polaroid">Polaroid motor</option>
+          <option value="custom">Özel URL</option>
+        </select>
+      </div>
+      <div class="row"><label>Ses seviyesi</label><input type="range" id="sVol" min="0" max="1" step="0.01"><span class="val" id="sVolV"></span></div>
+      <div class="row"><label>Geri sayım bip</label><div class="sw" id="sBeep"></div></div>
+      <div class="row"><label>Odak onay sesi</label><div class="sw" id="sFocus"></div></div>
+      <div class="row"><label>Arayüz tıkları</label><div class="sw" id="sUi"></div></div>
+      <div class="btns" style="margin-top:6px"><button class="btn primary" id="sTest">Sesi dene</button></div>
+
+      <h4>Özel Ses (Online)</h4>
+      <input type="url" id="sUrl" placeholder="https://… .mp3 / .wav" style="width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--txt)">
+      <div class="hint">Deklanşör seslerinin tamamı cihazda <b>Web Audio</b> ile sentezlenir — internet gerektirmez, gecikmesizdir. Üstteki alana bir ses dosyası adresi yazıp «Özel URL» seçersen o ses çalınır (CORS'a izin veren adresler).</div>
+    </div>
+
+    <!-- ===== SAVE ===== -->
+    <div class="pane" id="p5">
+      <h4>Çıktı</h4>
+      <div class="row"><label>Format</label>
+        <select id="oFmt"><option value="image/jpeg">JPEG</option><option value="image/png">PNG</option><option value="image/webp">WEBP</option></select>
+      </div>
+      <div class="row"><label>Kalite</label><input type="range" id="oQ" min="0.5" max="1" step="0.01"><span class="val" id="oQV"></span></div>
+      <div class="row"><label>Uzun kenar limiti</label>
+        <select id="oMax"><option value="0">Sınırsız</option><option value="4096">4096 px</option><option value="3000">3000 px</option><option value="2048">2048 px</option><option value="1440">1440 px</option></select>
+      </div>
+      <div class="row"><label>Dosya adı ön eki</label><input type="text" id="oName"></div>
+      <div class="row"><label>Çekimde otomatik indir</label><div class="sw" id="oAuto"></div></div>
+      <div class="row"><label>Ayarları cihazda sakla</label><div class="sw" id="oPersist"></div></div>
+      <div class="btns"><button class="btn" id="oResetAll">Tüm ayarları sıfırla</button></div>
+      <div class="hint">Fotoğraflar tarayıcı belleğinde tutulur; kalıcı olması için Galeri'den indir.</div>
+    </div>
+
+    <!-- ===== GALLERY ===== -->
+    <div class="pane" id="p6">
+      <h4>Çekimler <span id="galCount" style="color:var(--accent)"></span></h4>
+      <div class="gal" id="gal"></div>
+      <div class="btns"><button class="btn primary" id="galAll">Tümünü indir</button><button class="btn danger" id="galClear">Tümünü sil</button></div>
+    </div>
+
+  </div>
+</div>
+
+<div id="viewer">
+  <div class="vtop"><button class="ico" id="vClose">✕</button><div class="spacer"></div><span id="vInfo" style="font-size:11px;color:var(--dim)"></span></div>
+  <div class="vimg"><img id="vImg" alt=""></div>
+  <div class="vbot"><button class="btn primary" id="vDl">İndir</button><button class="btn danger" id="vDel">Sil</button></div>
+</div>
+
+<div id="start">
+  <div>
+    <div class="logo">OPPULUSCAM<span style="font-size:16px">™</span></div>
+    <p>Profesyonel kadraj, marka tasarımları ve tam kamera kontrolü. Başlamak için kamera iznini ver.</p>
+    <button id="bStart">KAMERAYI BAŞLAT</button>
+    <div id="err"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<canvas id="out" hidden></canvas>
+
+<script>
+"use strict";
+const $  = s => document.querySelector(s);
+const $$ = s => Array.prototype.slice.call(document.querySelectorAll(s));
+const APP = "OppulusCam";
+const KEY = "oppuluscam_v1";
+
+/* ================= STATE ================= */
+const DEFAULTS = {
+  wm:{text:"Pergeli Restoran", font:"'Bebas Neue',Impact,sans-serif", size:6, weight:"400",
+      track:2, lead:1.1, rot:0, op:.92, italic:false, upper:false, color:"#ffffff",
+      stroke:0, strokeC:"#000000", shadow:8, bg:"none", bgC:"#000000", bgO:.45, x:.5, y:.14},
+  lg:{src:null, size:18, op:1, rot:0, x:.5, y:.18},
+  dz:{id:"bar", brand:"Pergeli Restoran", slogan:"KEBAP & MANGAL", contact:"@pergelirestoran",
+      year:"2015", date:false, font:"auto", accent:"#ffb02e", ink:"#ffffff",
+      scale:1, margin:1, op:1, corner:"br", frame:"none", frameC:"#ffffff", frameW:1},
+  wmk:{mode:"none", text:"", useLogo:false, font:"auto", weight:"700", outline:false,
+       size:9, op:.14, angle:-30, gapX:1.2, gapY:3.2, color:"#ffffff"},
+  cam:{res:"max", ratio:"3/4", mirror:true, facing:"environment", zoom:1, ev:0, torch:false,
+       focus:"continuous", focusD:0, exp:"continuous", expT:.5, iso:.3, wb:"continuous", temp:5500,
+       lock:false, timer:0, burst:6, burstGap:320},
+  fx:{bri:1, con:1, sat:1, sep:0, hue:0, blur:0, vig:0, preset:"natural"},
+  ui:{grid:"", level:false, hud:true},
+  snd:{on:true, shutter:"dslr", vol:.75, beep:true, focus:true, ui:true, url:""},
+  out:{fmt:"image/jpeg", q:.94, max:0, name:APP, auto:false, persist:true},
+  mode:"photo"
+};
+const S = JSON.parse(JSON.stringify(DEFAULTS));
+
+let stream=null, track=null, caps={}, shots=[], busy=false, selMark="wmText", viewIdx=-1, ready=false;
+
+/* ================= UTIL ================= */
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const lerp  = (a,b,t) => a + (b-a)*t;
+const num   = (v,d) => { const n=parseFloat(v); return Number.isFinite(n) ? n : d; };
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+const upper = s => String(s==null?"":s).toLocaleUpperCase("tr");
+function hexA(hex,a){
+  const h=/^#([0-9a-f]{6})$/i.exec(String(hex)||"");
+  if(!h) return `rgba(255,255,255,${a})`;
+  const n=parseInt(h[1],16);
+  return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${a})`;
+}
+function dateStr(){
+  const d=new Date(), p=n=>String(n).padStart(2,"0");
+  return `${p(d.getDate())}.${p(d.getMonth()+1)}.${d.getFullYear()}`;
+}
+let tT;
+function toast(m){
+  const t=$("#toast"); if(!t) return;
+  t.textContent=m; t.classList.add("on");
+  clearTimeout(tT); tT=setTimeout(()=>t.classList.remove("on"),2100);
+}
+
+/* ================= STORAGE ================= */
+function save(){
+  if(!S.out.persist) return;
+  try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){}
+}
+function load(){
+  let o=null;
+  try{ const r=localStorage.getItem(KEY); if(r) o=JSON.parse(r); }catch(e){ o=null; }
+  if(!o || typeof o!=="object") return;
+  Object.keys(DEFAULTS).forEach(k=>{
+    if(k==="mode"){ if(typeof o.mode==="string" && o.mode in {photo:1,timer:1,burst:1,bracket:1}) S.mode=o.mode; return; }
+    if(o[k] && typeof o[k]==="object"){
+      Object.keys(DEFAULTS[k]).forEach(j=>{
+        const v=o[k][j];
+        if(v===undefined || v===null) return;
+        if(k==="lg" && j==="src") return;            /* handled below, data: only */
+        if(typeof DEFAULTS[k][j]==="number"){ if(Number.isFinite(+v)) S[k][j]=+v; }
+        else if(typeof DEFAULTS[k][j]==="boolean"){ S[k][j]=!!v; }
+        else S[k][j]=v;
+      });
+      if(k==="lg" && typeof o.lg.src==="string" && /^data:image\//i.test(o.lg.src)) S.lg.src=o.lg.src;
+    }
+  });
+}
+
+/* ================= AUDIO ================= */
+let AC=null;
+function ac(){
+  if(!AC){
+    try{ const C=window.AudioContext||window.webkitAudioContext; if(C) AC=new C(); }catch(e){ AC=null; }
+  }
+  if(AC && AC.state==="suspended"){ try{ AC.resume(); }catch(e){} }
+  return AC;
+}
+function noiseSrc(c,dur){
+  const n=Math.max(1,Math.floor(c.sampleRate*dur));
+  const b=c.createBuffer(1,n,c.sampleRate), d=b.getChannelData(0);
+  for(let i=0;i<n;i++) d[i]=Math.random()*2-1;
+  const s=c.createBufferSource(); s.buffer=b; return s;
+}
+function nz(t0,dur,vol,hp,lp){
+  const c=ac(); if(!c) return;
+  const s=noiseSrc(c,dur), g=c.createGain(), f1=c.createBiquadFilter(), f2=c.createBiquadFilter();
+  f1.type="highpass"; f1.frequency.value=hp;
+  f2.type="lowpass";  f2.frequency.value=lp;
+  const v=Math.max(0.0001, vol*S.snd.vol);
+  g.gain.setValueAtTime(0.0001,t0);
+  g.gain.linearRampToValueAtTime(v,t0+0.004);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  s.connect(f1); f1.connect(f2); f2.connect(g); g.connect(c.destination);
+  s.start(t0); s.stop(t0+dur+0.02);
+}
+function tn(t0,freq,dur,vol,type,f2){
+  const c=ac(); if(!c) return;
+  const o=c.createOscillator(), g=c.createGain();
+  o.type=type||"sine";
+  o.frequency.setValueAtTime(freq,t0);
+  if(f2) o.frequency.exponentialRampToValueAtTime(Math.max(20,f2),t0+dur);
+  const v=Math.max(0.0001, vol*S.snd.vol);
+  g.gain.setValueAtTime(0.0001,t0);
+  g.gain.linearRampToValueAtTime(v,t0+0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0+dur+0.02);
+}
+function playShutter(){
+  if(!S.snd.on) return;
+  if(S.snd.shutter==="custom" && S.snd.url){
+    try{ const a=new Audio(S.snd.url); a.volume=clamp(S.snd.vol,0,1); a.play().catch(()=>{}); }catch(e){}
+    return;
+  }
+  const c=ac(); if(!c) return;
+  const t=c.currentTime+0.001;
+  switch(S.snd.shutter){
+    case "mirrorless":
+      nz(t,0.035,0.5,1200,9000); tn(t,340,0.05,0.18,"triangle",180);
+      nz(t+0.055,0.04,0.35,900,7000); break;
+    case "film":
+      nz(t,0.05,0.55,500,6000); tn(t,160,0.09,0.3,"square",90);
+      nz(t+0.09,0.16,0.22,300,3500); tn(t+0.10,70,0.18,0.18,"sawtooth",48); break;
+    case "snap":
+      nz(t,0.022,0.7,2000,12000); tn(t,900,0.03,0.14,"square",400); break;
+    case "polaroid":
+      nz(t,0.045,0.6,600,7000); tn(t,150,0.08,0.3,"square",80);
+      for(let i=0;i<9;i++) nz(t+0.12+i*0.045,0.03,0.12,250,2200);
+      tn(t+0.12,55,0.45,0.1,"sawtooth",40); break;
+    default:
+      nz(t,0.030,0.65,1500,11000); tn(t,420,0.045,0.22,"square",200);
+      nz(t+0.045,0.03,0.30,700,6000);
+      nz(t+0.085,0.055,0.5,900,8000); tn(t+0.085,210,0.07,0.26,"triangle",110);
+  }
+}
+function beep(last){
+  if(!S.snd.on || !S.snd.beep) return;
+  const c=ac(); if(!c) return;
+  tn(c.currentTime+0.001, last?1320:880, last?0.16:0.07, 0.22, "sine");
+}
+function focusBeep(){
+  if(!S.snd.on || !S.snd.focus) return;
+  const c=ac(); if(!c) return;
+  tn(c.currentTime+0.001,1500,0.045,0.14,"sine");
+  tn(c.currentTime+0.07,1900,0.05,0.14,"sine");
+}
+function uiTick(){
+  if(!S.snd.on || !S.snd.ui) return;
+  const c=ac(); if(!c) return;
+  nz(c.currentTime+0.001,0.012,0.18,2500,12000);
+}
+
+/* ================= CANVAS HELPERS ================= */
+function rr(ctx,x,y,w,h,r){
+  r=Math.max(0,Math.min(r,Math.abs(w)/2,Math.abs(h)/2));
+  ctx.beginPath();
+  if(ctx.roundRect){ ctx.roundRect(x,y,w,h,r); return; }
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);     ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+/* letter-spaced text: identical result in preview and in the saved photo */
+function tWidth(ctx,str,track){
+  const ch=Array.from(String(str==null?"":str));
+  if(!ch.length) return 0;
+  let w=0; for(let i=0;i<ch.length;i++) w+=ctx.measureText(ch[i]).width;
+  return w + track*(ch.length-1);
+}
+function tText(ctx,str,x,y,track,align,mode){
+  const ch=Array.from(String(str==null?"":str));
+  if(!ch.length) return 0;
+  const w=ch.map(c=>ctx.measureText(c).width);
+  let total=track*(ch.length-1); for(let i=0;i<w.length;i++) total+=w[i];
+  let cx = align==="center" ? x-total/2 : align==="right" ? x-total : x;
+  const prev=ctx.textAlign; ctx.textAlign="left";
+  for(let i=0;i<ch.length;i++){
+    if(mode==="stroke") ctx.strokeText(ch[i],cx,y); else ctx.fillText(ch[i],cx,y);
+    cx += w[i] + track;
+  }
+  ctx.textAlign=prev;
+  return total;
+}
+function fitFont(ctx,str,fam,weight,startFs,trackRatio,maxW,minFs){
+  let fs=Math.max(1,startFs);
+  const lo=Math.max(1,minFs||startFs*0.25);
+  for(let i=0;i<40;i++){
+    setFont(ctx,fs,fam,weight);
+    if(!(maxW>0) || tWidth(ctx,str,fs*trackRatio)<=maxW || fs<=lo) break;
+    fs*=0.94;
+  }
+  setFont(ctx,fs,fam,weight);
+  return fs;
+}
+function setFont(ctx,size,family,weight,italic){
+  ctx.font = (italic?"italic ":"") + (weight||400) + " " + Math.max(1,size) + "px " + family;
+}
+const fontCache = Object.create(null);
+async function ensureFont(family){
+  if(!family || fontCache[family]) return;
+  fontCache[family]=true;
+  const specs=["400 40px "+family,"700 40px "+family];
+  for(const sp of specs){ try{ await document.fonts.load(sp); }catch(e){} }
+}
+
+/* ================= FILIGRAN (TILED WATERMARK) ================= */
+const WKMODES = {
+  none:     "Yok",
+  diagonal: "Çapraz Tekrar",
+  grid:     "Izgara Tekrar",
+  center:   "Büyük Ortada",
+  band:     "Köşegen Şerit",
+  corners:  "Köşe Dörtlüsü"
+};
+let logoImg=null, logoImgSrc=null;
+function getLogoImg(){
+  if(!S.lg.src) return null;
+  if(logoImgSrc!==S.lg.src){
+    logoImgSrc=S.lg.src;
+    logoImg=new Image();
+    logoImg.onload=()=>renderOverlay();
+    logoImg.onerror=()=>{ logoImg=null; };
+    logoImg.src=S.lg.src;
+  }
+  return (logoImg && logoImg.complete && logoImg.naturalWidth) ? logoImg : null;
+}
+async function drawTile(ctx,W,H){
+  const t=S.wmk;
+  if(!t || t.mode==="none" || !(W>0&&H>0)) return;
+
+  const useLogo = !!t.useLogo && !!S.lg.src;
+  const img = useLogo ? getLogoImg() : null;
+  if(useLogo && !img) return;
+
+  const txt = String(t.text||"").trim() || String(S.dz.brand||"").trim();
+  if(!useLogo && !txt) return;
+
+  const fs  = Math.max(2, W*clamp(num(t.size,9),1,40)/100);
+  const fam = t.font==="auto"
+    ? (S.dz.font==="auto" ? (DESIGNS[S.dz.id] && DESIGNS[S.dz.id].f || "'Montserrat',Helvetica,sans-serif") : S.dz.font)
+    : t.font;
+  if(!useLogo) await ensureFont(fam);
+
+  ctx.save();
+  ctx.globalAlpha = clamp(num(t.op,.14),0.02,1);
+  ctx.translate(W/2,H/2);
+  ctx.rotate(num(t.angle,-30)*Math.PI/180);
+
+  const R = Math.hypot(W,H)/2 + fs*3;
+
+  if(useLogo){
+    const ratio = img.naturalHeight/img.naturalWidth;
+    const lw = fs*4, lh = lw*ratio;
+    const put=(x,y)=>{ try{ ctx.drawImage(img, x-lw/2, y-lh/2, lw, lh); }catch(e){} };
+    if(t.mode==="center"){ const s=Math.min(W,H)*0.62, sh=s*ratio; try{ ctx.drawImage(img,-s/2,-sh/2,s,sh); }catch(e){} }
+    else if(t.mode==="band"){ const s=Math.hypot(W,H)*0.5, sh=s*ratio; try{ ctx.drawImage(img,-s/2,-sh/2,s,sh); }catch(e){} }
+    else if(t.mode==="corners"){
+      [[-W*0.3,-H*0.3],[W*0.3,-H*0.3],[-W*0.3,H*0.3],[W*0.3,H*0.3]].forEach(p=>put(p[0],p[1]));
+    } else {
+      const stepX = lw + fs*clamp(num(t.gapX,1.2),0.2,6);
+      const stepY = lh + fs*clamp(num(t.gapY,3.2),0.5,10);
+      const cols=Math.ceil(R/stepX)+1, rows=Math.ceil(R/stepY)+1;
+      for(let r=-rows;r<=rows;r++){
+        const off = (t.mode==="diagonal" && (r%2!==0)) ? stepX/2 : 0;
+        for(let c=-cols;c<=cols;c++) put(c*stepX+off, r*stepY);
+      }
+    }
+    ctx.restore();
+    return;
+  }
+
+  ctx.textAlign="left"; ctx.textBaseline="middle"; ctx.lineJoin="round";
+  const outline = !!t.outline;
+  const paint=(str,x,y,tr)=>{
+    if(outline){ ctx.lineWidth=Math.max(1,fs*0.035); ctx.strokeStyle=t.color; tText(ctx,str,x,y,tr,"center","stroke"); }
+    else { ctx.fillStyle=t.color; tText(ctx,str,x,y,tr,"center","fill"); }
+  };
+
+  if(t.mode==="center" || t.mode==="band"){
+    /* longest line that still fits the frame at this angle */
+    const rad=num(t.angle,-30)*Math.PI/180;
+    const ca=Math.abs(Math.cos(rad)), sa=Math.abs(Math.sin(rad));
+    const maxL=Math.min(ca>0.02? W*0.92/ca : 1e9, sa>0.02? H*0.92/sa : 1e9)
+             * (t.mode==="center" ? 0.9 : 1);
+    let big = fs*(t.mode==="center" ? 2.6 : 1.6);
+    setFont(ctx,big,fam,t.weight);
+    const w0=tWidth(ctx,txt,big*0.10);
+    if(w0>0 && w0>maxL) big *= maxL/w0;
+    setFont(ctx,big,fam,t.weight);
+    paint(txt,0,0,big*0.10);
+  } else if(t.mode==="corners"){
+    setFont(ctx,fs,fam,t.weight);
+    [[-W*0.28,-H*0.30],[W*0.28,-H*0.30],[-W*0.28,H*0.30],[W*0.28,H*0.30]].forEach(p=>paint(txt,p[0],p[1],fs*0.08));
+  } else {
+    setFont(ctx,fs,fam,t.weight);
+    const tw = tWidth(ctx,txt,fs*0.08);
+    const stepX = tw + fs*clamp(num(t.gapX,1.2),0.2,6);
+    const stepY = fs*clamp(num(t.gapY,3.2),1,10);
+    const cols=Math.ceil(R/stepX)+1, rows=Math.ceil(R/stepY)+1;
+    for(let r=-rows;r<=rows;r++){
+      const off = (t.mode==="diagonal" && (r%2!==0)) ? stepX/2 : 0;
+      for(let c=-cols;c<=cols;c++) paint(txt, c*stepX+off, r*stepY, fs*0.08);
+    }
+  }
+  ctx.restore();
+}
+
+/* ================= FRAMES ================= */
+const FRAMES = {
+  none:{name:"Yok", font:null, ins:()=>({l:0,r:0,t:0,b:0}), draw(){}},
+
+  white:{name:"İnce Beyaz", font:null,
+    ins:(W,H,d)=>{ const k=W*0.022*d.frameW; return {l:k,r:k,t:k,b:k}; },
+    draw(ctx,W,H,d){
+      const k=W*0.022*d.frameW;
+      ctx.fillStyle=d.frameC;
+      ctx.fillRect(0,0,W,k); ctx.fillRect(0,H-k,W,k);
+      ctx.fillRect(0,0,k,H); ctx.fillRect(W-k,0,k,H);
+    }},
+
+  polaroid:{name:"Polaroid", font:"'Dancing Script',cursive",
+    ins:(W,H,d)=>{ const k=W*0.055*d.frameW; return {l:k,r:k,t:k,b:k*3.4}; },
+    draw(ctx,W,H,d){
+      const k=W*0.055*d.frameW, b=k*3.4;
+      ctx.fillStyle=d.frameC;
+      ctx.fillRect(0,0,W,k); ctx.fillRect(0,H-b,W,b);
+      ctx.fillRect(0,0,k,H); ctx.fillRect(W-k,0,k,H);
+      const fs=b*0.40;
+      setFont(ctx, fs, d.font==="auto" ? "'Dancing Script',cursive" : d.font, 600);
+      ctx.fillStyle="#2b2b2b"; ctx.textBaseline="middle";
+      tText(ctx,d.brand,W/2,H-b+b*0.46,0,"center");
+      const sub = d.date ? dateStr() : d.slogan;
+      if(sub){
+        setFont(ctx,fs*0.40,"'Montserrat',Helvetica,sans-serif",500);
+        ctx.fillStyle="#8a8a8a";
+        tText(ctx,sub,W/2,H-b+b*0.78,fs*0.03,"center");
+      }
+    }},
+
+  cinema:{name:"Sinema Bandı", font:null,
+    ins:(W,H,d)=>{ const k=H*0.085*d.frameW; return {l:0,r:0,t:k,b:k}; },
+    draw(ctx,W,H,d){
+      const k=H*0.085*d.frameW;
+      ctx.fillStyle="#000"; ctx.fillRect(0,0,W,k); ctx.fillRect(0,H-k,W,k);
+    }},
+
+  film:{name:"Film Negatif", font:"'Courier New',monospace",
+    ins:(W,H,d)=>{ const k=H*0.075*d.frameW; return {l:W*0.012,r:W*0.012,t:k,b:k}; },
+    draw(ctx,W,H,d){
+      const k=H*0.075*d.frameW, s=W*0.012;
+      ctx.fillStyle="#141414";
+      ctx.fillRect(0,0,W,k); ctx.fillRect(0,H-k,W,k);
+      ctx.fillRect(0,0,s,H); ctx.fillRect(W-s,0,s,H);
+      const hw=k*0.42, hh=k*0.34, gap=hw*1.9;
+      const n=Math.max(0,Math.floor(W/gap));
+      ctx.fillStyle="#f2f2f2";
+      for(let i=0;i<n;i++){                       /* sprockets: top band only */
+        const x=gap*i+(W-gap*n)/2+(gap-hw)/2;
+        rr(ctx,x,(k-hh)/2,hw,hh,hh*0.22); ctx.fill();
+      }
+      ctx.textBaseline="middle"; ctx.fillStyle=d.accent;
+      let ffs=k*0.30;                             /* bottom band: labels, shrunk to fit */
+      const rightTxt = d.date?dateStr():upper(d.brand);
+      for(let i=0;i<24;i++){
+        setFont(ctx,ffs,"'Courier New',monospace",700);
+        const lw=tWidth(ctx,"OPPULUS 400",ffs*0.04), rw=tWidth(ctx,rightTxt,ffs*0.04);
+        if(lw+rw+ffs*2 <= W*0.93 || ffs<k*0.12) break;
+        ffs*=0.94;
+      }
+      setFont(ctx,ffs,"'Courier New',monospace",700);
+      tText(ctx,"OPPULUS 400",W*0.035,H-k*0.5,ffs*0.04,"left");
+      tText(ctx, rightTxt, W*0.965, H-k*0.5, ffs*0.04, "right");
+    }}
+};
+
+/* ================= BRAND DESIGNS ================= */
+const DESIGNS = {
+  none:{name:"Yok", f:null, draw(){}},
+
+  bar:{name:"Alt Şerit", f:"'Playfair Display',Georgia,serif", draw(ctx,W,H,d,F){
+    const h=H*0.135*d.scale, y=H-F.b-h, x=F.l, w=W-F.l-F.r;
+    if(w<=0||h<=0) return;
+    const g=ctx.createLinearGradient(0,y,0,y+h);
+    g.addColorStop(0,"rgba(0,0,0,.12)"); g.addColorStop(1,"rgba(0,0,0,.62)");
+    ctx.fillStyle=g; ctx.fillRect(x,y,w,h);
+    ctx.fillStyle=d.accent; ctx.fillRect(x,y,w,Math.max(1,h*0.035));
+    ctx.textBaseline="middle";
+    const fs=fitFont(ctx,d.brand,d.f,600,h*0.40,0.05,w*0.92);
+    ctx.fillStyle=d.ink;
+    tText(ctx,d.brand,x+w/2,y+h*0.44,fs*0.05,"center");
+    if(d.slogan){
+      const sfs=fitFont(ctx,upper(d.slogan),"'Montserrat',Helvetica,sans-serif",500,fs*0.36,0.18,w*0.92);
+      ctx.fillStyle=hexA(d.accent,.95);
+      tText(ctx,upper(d.slogan),x+w/2,y+h*0.78,sfs*0.18,"center");
+    }
+  }},
+
+  strip:{name:"İki Uçlu Şerit", f:"'Oswald',Impact,sans-serif", draw(ctx,W,H,d,F){
+    const h=H*0.082*d.scale, y=H-F.b-h, x=F.l, w=W-F.l-F.r;
+    if(w<=0||h<=0) return;
+    ctx.fillStyle="rgba(10,10,12,.78)"; ctx.fillRect(x,y,w,h);
+    let fs=h*0.44; const pad=w*0.045;
+    const right = d.date?dateStr():(d.contact||d.slogan||"");
+    ctx.textBaseline="middle";
+    /* shrink until both ends fit with a gap between them */
+    for(let i=0;i<24;i++){
+      setFont(ctx,fs,d.f,600);        const lw=tWidth(ctx,upper(d.brand),fs*0.10);
+      setFont(ctx,fs*0.78,"'Montserrat',Helvetica,sans-serif",500);
+      const rw=right?tWidth(ctx,right,fs*0.06):0;
+      if(lw+rw+fs*1.2 <= w-pad*2 || fs<h*0.14) break;
+      fs*=0.94;
+    }
+    setFont(ctx,fs,d.f,600); ctx.fillStyle=d.ink;
+    tText(ctx,upper(d.brand),x+pad,y+h/2,fs*0.10,"left");
+    if(right){
+      setFont(ctx,fs*0.78,"'Montserrat',Helvetica,sans-serif",500); ctx.fillStyle=d.accent;
+      tText(ctx, right, x+w-pad, y+h/2, fs*0.06, "right");
+    }
+    ctx.fillStyle=d.accent;
+    ctx.beginPath(); ctx.arc(x+w/2,y+h/2,Math.max(1,h*0.07),0,Math.PI*2); ctx.fill();
+  }},
+
+  badge:{name:"Köşe Rozeti", f:"'Cinzel',Georgia,serif", draw(ctx,W,H,d,F){
+    const R=W*0.105*d.scale, m=W*0.055*d.margin;
+    const cx = d.corner.charAt(1)==="l" ? F.l+m+R : W-F.r-m-R;
+    const cy = d.corner.charAt(0)==="t" ? F.t+m+R : H-F.b-m-R;
+    ctx.save(); ctx.translate(cx,cy);
+    ctx.fillStyle="rgba(0,0,0,.42)";
+    ctx.beginPath(); ctx.arc(0,0,R,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle=d.accent; ctx.lineWidth=Math.max(1,R*0.055);
+    ctx.beginPath(); ctx.arc(0,0,R*0.93,0,Math.PI*2); ctx.stroke();
+    ctx.lineWidth=Math.max(1,R*0.018);
+    ctx.beginPath(); ctx.arc(0,0,R*0.78,0,Math.PI*2); ctx.stroke();
+    const words=String(d.brand||"").trim().split(/\s+/);
+    const l1=words[0]||"", l2=words.slice(1).join(" ");
+    ctx.textBaseline="middle";
+    const longest = (upper(l2).length>upper(l1).length)?upper(l2):upper(l1);
+    const fs=fitFont(ctx,longest,d.f,700,R*(l2?0.26:0.32),0.06,R*1.42,R*0.12);
+    ctx.fillStyle=d.ink;
+    if(l2){
+      tText(ctx,upper(l1),0,-fs*0.55,fs*0.06,"center");
+      tText(ctx,upper(l2),0, fs*0.55,fs*0.06,"center");
+    } else {
+      tText(ctx,upper(l1),0,0,fs*0.06,"center");
+    }
+    fitFont(ctx,"★ EST "+d.year,"'Montserrat',Helvetica,sans-serif",600,R*0.15,0.03,R*1.1);
+    ctx.fillStyle=d.accent;
+    tText(ctx,"★ EST "+d.year,0,R*0.58,R*0.03,"center");
+    ctx.restore();
+  }},
+
+  elegant:{name:"Zarif Çerçeve", f:"'Playfair Display',Georgia,serif", draw(ctx,W,H,d,F){
+    const m=W*0.055*d.margin;
+    const x=F.l+m, y=F.t+m, w=W-F.l-F.r-m*2, h=H-F.t-F.b-m*2;
+    if(w<=0||h<=0) return;
+    ctx.strokeStyle=hexA(d.ink,.9); ctx.lineWidth=Math.max(1,W*0.0035*d.scale);
+    ctx.strokeRect(x,y,w,h);
+    const o=W*0.012*d.scale;
+    ctx.lineWidth=Math.max(1,W*0.0014*d.scale);
+    ctx.strokeRect(x+o,y+o,w-o*2,h-o*2);
+    let fs=W*0.055*d.scale;
+    ctx.textBaseline="middle";
+    setFont(ctx,fs,d.f,600);
+    /* shrink so the plate never grows wider than the frame */
+    const maxPW=w*0.88;
+    for(let i=0;i<24;i++){
+      setFont(ctx,fs,d.f,600);
+      if(tWidth(ctx,d.brand,fs*0.08)+fs*1.1 <= maxPW || fs<W*0.02) break;
+      fs*=0.94;
+    }
+    setFont(ctx,fs,d.f,600);
+    const hasSlog=!!d.slogan;
+    const ph = fs*(hasSlog?2.25:1.9);
+    let cyT = y+h;                              /* plate sits on the bottom rule */
+    const bottom = cyT+ph/2;
+    const limit  = H-F.b-Math.max(2,W*0.006);
+    if(bottom>limit) cyT -= (bottom-limit);     /* never clip at the photo edge */
+    const pw=tWidth(ctx,d.brand,fs*0.08)+fs*1.1;
+    const px=x+w/2-pw/2, py=cyT-ph/2;
+    ctx.fillStyle="rgba(0,0,0,.5)"; rr(ctx,px,py,pw,ph,fs*0.18); ctx.fill();
+    ctx.strokeStyle=hexA(d.accent,.9); ctx.lineWidth=Math.max(1,W*0.002*d.scale);
+    rr(ctx,px,py,pw,ph,fs*0.18); ctx.stroke();
+    setFont(ctx,fs,d.f,600); ctx.fillStyle=d.ink;
+    tText(ctx,d.brand,x+w/2,cyT-(hasSlog?fs*0.38:0),fs*0.08,"center");
+    if(hasSlog){
+      setFont(ctx,fs*0.3,"'Montserrat',Helvetica,sans-serif",500);
+      ctx.fillStyle=hexA(d.accent,.95);
+      tText(ctx,upper(d.slogan),x+w/2,cyT+fs*0.58,fs*0.16,"center");
+    }
+  }},
+
+  menu:{name:"Menü Kartı", f:"'Cinzel',Georgia,serif", draw(ctx,W,H,d,F){
+    const m=W*0.07*d.margin, fs=W*0.052*d.scale;
+    const x=F.l+m, y=F.t+m;
+    ctx.fillStyle=d.accent; ctx.fillRect(x,y,Math.max(1,W*0.008*d.scale),fs*2.6);
+    const tx=x+W*0.028*d.scale;
+    ctx.shadowColor="rgba(0,0,0,.7)"; ctx.shadowBlur=fs*0.35;
+    ctx.textBaseline="top";
+    const avail=(W-F.l-F.r)-(tx-F.l)-W*0.02;
+    const bfs=fitFont(ctx,d.brand,d.f,700,fs,0.05,avail);
+    ctx.fillStyle=d.ink;
+    tText(ctx,d.brand,tx,y,bfs*0.05,"left");
+    if(d.slogan){
+      setFont(ctx,fs*0.34,"'Montserrat',Helvetica,sans-serif",500); ctx.fillStyle=hexA(d.ink,.85);
+      tText(ctx,upper(d.slogan),tx,y+fs*1.25,fs*0.18,"left");
+    }
+    if(d.contact){
+      setFont(ctx,fs*0.32,"'Montserrat',Helvetica,sans-serif",600); ctx.fillStyle=d.accent;
+      tText(ctx,d.contact,tx,y+fs*1.85,fs*0.08,"left");
+    }
+    ctx.shadowBlur=0;
+  }},
+
+  seal:{name:"Mühür", f:"'Cinzel',Georgia,serif", draw(ctx,W,H,d,F){
+    const R=W*0.11*d.scale, m=W*0.055*d.margin;
+    const cx = d.corner.charAt(1)==="l" ? F.l+m+R : W-F.r-m-R;
+    const cy = d.corner.charAt(0)==="t" ? F.t+m+R : H-F.b-m-R;
+    ctx.save(); ctx.translate(cx,cy); ctx.rotate(-12*Math.PI/180);
+    ctx.strokeStyle=d.accent; ctx.lineWidth=Math.max(1,R*0.07);
+    ctx.beginPath(); ctx.arc(0,0,R*0.95,0,Math.PI*2); ctx.stroke();
+    ctx.setLineDash([R*0.10,R*0.07]); ctx.lineWidth=Math.max(1,R*0.03);
+    ctx.beginPath(); ctx.arc(0,0,R*0.74,0,Math.PI*2); ctx.stroke();
+    ctx.setLineDash([]);
+    const words=String(d.brand||"").trim().split(/\s+/);
+    const w1=upper(words[0]||""), w2=upper(words.slice(1).join(" "));
+    ctx.textBaseline="middle";
+    const fs=fitFont(ctx,(w2.length>w1.length?w2:w1),d.f,700,R*0.24,0.08,R*1.32,R*0.11);
+    ctx.fillStyle=d.accent;
+    tText(ctx,w1,0,-fs*0.7,fs*0.08,"center");
+    if(words.length>1) tText(ctx,w2,0,fs*0.05,fs*0.08,"center");
+    ctx.fillRect(-R*0.4,fs*0.62,R*0.8,Math.max(1,R*0.02));
+    setFont(ctx,fs*0.72,"'Courier New',monospace",700);
+    tText(ctx, d.date?dateStr():d.year, 0, fs*1.15, fs*0.06, "center");
+    ctx.restore();
+  }},
+
+  ribbon:{name:"Kurdele", f:"'Bebas Neue',Impact,sans-serif", draw(ctx,W,H,d,F){
+    const fs=fitFont(ctx,upper(d.brand),d.f,600,W*0.07*d.scale,0.12,W*0.66);
+    const tw=tWidth(ctx,upper(d.brand),fs*0.12);
+    const h=fs*1.5, w=tw+fs*1.6, tail=h*0.42;
+    const cx=W/2, cy=H-F.b-H*0.085*d.margin-h/2;
+    ctx.fillStyle=d.accent;
+    ctx.beginPath();
+    ctx.moveTo(cx-w/2, cy-h/2); ctx.lineTo(cx-w/2-tail, cy-h/2);
+    ctx.lineTo(cx-w/2-tail+tail*0.5, cy); ctx.lineTo(cx-w/2-tail, cy+h/2);
+    ctx.lineTo(cx-w/2, cy+h/2); ctx.closePath(); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(cx+w/2, cy-h/2); ctx.lineTo(cx+w/2+tail, cy-h/2);
+    ctx.lineTo(cx+w/2+tail-tail*0.5, cy); ctx.lineTo(cx+w/2+tail, cy+h/2);
+    ctx.lineTo(cx+w/2, cy+h/2); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=d.accent; rr(ctx,cx-w/2,cy-h/2,w,h,h*0.08); ctx.fill();
+    ctx.textBaseline="middle";
+    setFont(ctx,fs,d.f,600); ctx.fillStyle=d.ink;
+    tText(ctx,upper(d.brand),cx,cy+fs*0.04,fs*0.12,"center");
+    if(d.slogan){
+      const sfs=fitFont(ctx,upper(d.slogan),"'Montserrat',Helvetica,sans-serif",600,fs*0.26,0.2,W*0.8);
+      ctx.fillStyle=hexA(d.ink,.9);
+      tText(ctx,upper(d.slogan),cx,cy+h*0.78,sfs*0.2,"center");
+    }
+  }},
+
+  stamp:{name:"Tarih Damgası", f:"'Courier New',monospace", draw(ctx,W,H,d,F){
+    const fs=W*0.045*d.scale, m=W*0.05*d.margin;
+    const avail=(W-F.l-F.r)-m*2;
+    ctx.textBaseline="bottom";
+    ctx.shadowColor=hexA(d.accent,.75); ctx.shadowBlur=fs*0.5;
+    setFont(ctx,fs,d.f,700); ctx.fillStyle=d.accent;
+    tText(ctx,dateStr(),W-F.r-m,H-F.b-m,fs*0.12,"right");
+    const bfs=fitFont(ctx,upper(d.brand),d.f,700,fs*0.62,0.14,avail*0.92);
+    ctx.fillStyle=hexA(d.accent,.85);
+    tText(ctx,upper(d.brand),W-F.r-m,H-F.b-m-fs*1.25,bfs*0.14,"right");
+    ctx.shadowBlur=0;
+  }},
+
+  social:{name:"Sosyal", f:"'Montserrat',Helvetica,sans-serif", draw(ctx,W,H,d,F){
+    const fs=W*0.036*d.scale, m=W*0.05*d.margin, pad=fs*0.7;
+    ctx.textBaseline="middle";
+    const t=d.contact || ("@"+String(d.brand||"").replace(/\s+/g,"").toLowerCase());
+    const avail=(W-F.l-F.r)-m*2;
+    const fs2=fitFont(ctx,t,d.f,700,fs,0.06,avail*0.46);
+    const tw=tWidth(ctx,t,fs2*0.06), bw=tw+pad*2.6+fs2*1.1, bh=fs2*2.1;
+    const x=F.l+m, y=H-F.b-m-bh;
+    ctx.fillStyle="rgba(0,0,0,.55)"; rr(ctx,x,y,bw,bh,bh/2); ctx.fill();
+    ctx.strokeStyle=hexA(d.accent,.9); ctx.lineWidth=Math.max(1,fs*0.07);
+    rr(ctx,x,y,bw,bh,bh/2); ctx.stroke();
+    const ix=x+pad+fs2*0.45, iy=y+bh/2, is=fs2*0.78;
+    ctx.strokeStyle=d.accent; ctx.lineWidth=Math.max(1,fs2*0.1);
+    rr(ctx,ix-is/2,iy-is/2,is,is,is*0.28); ctx.stroke();
+    ctx.beginPath(); ctx.arc(ix,iy,Math.max(1,is*0.26),0,Math.PI*2); ctx.stroke();
+    ctx.fillStyle=d.accent;
+    ctx.beginPath(); ctx.arc(ix+is*0.3,iy-is*0.3,Math.max(1,is*0.06),0,Math.PI*2); ctx.fill();
+    setFont(ctx,fs2,d.f,700); ctx.fillStyle=d.ink;
+    tText(ctx,t,ix+fs2*0.75,iy,fs2*0.06,"left");
+    const bfs=fitFont(ctx,d.brand,"'Playfair Display',Georgia,serif",600,fs2*0.95,0.08,Math.max(10,avail-bw-fs2*1.2));
+    ctx.fillStyle=hexA(d.ink,.95);
+    ctx.shadowColor="rgba(0,0,0,.7)"; ctx.shadowBlur=bfs*0.5;
+    tText(ctx,d.brand,W-F.r-m,y+bh/2,bfs*0.08,"right");
+    ctx.shadowBlur=0;
+  }},
+
+  minimal:{name:"Minimal Köşe", f:"'Montserrat',Helvetica,sans-serif", draw(ctx,W,H,d,F){
+    const m=W*0.05*d.margin, L=W*0.07*d.scale, lw=Math.max(1,W*0.0045*d.scale);
+    const x1=F.l+m, y1=F.t+m, x2=W-F.r-m, y2=H-F.b-m;
+    ctx.strokeStyle=hexA(d.ink,.95); ctx.lineWidth=lw; ctx.lineCap="butt";
+    const corner=(x,y,dx,dy)=>{ ctx.beginPath(); ctx.moveTo(x+dx*L,y); ctx.lineTo(x,y); ctx.lineTo(x,y+dy*L); ctx.stroke(); };
+    corner(x1,y1,1,1); corner(x2,y1,-1,1); corner(x1,y2,1,-1); corner(x2,y2,-1,-1);
+    ctx.textBaseline="bottom";
+    const fs=fitFont(ctx,upper(d.brand),d.f,600,W*0.034*d.scale,0.4,(x2-x1)*0.88);
+    ctx.fillStyle=hexA(d.ink,.95);
+    ctx.shadowColor="rgba(0,0,0,.6)"; ctx.shadowBlur=fs*0.6;
+    tText(ctx,upper(d.brand),W/2,y2-fs*0.9,fs*0.4,"center");
+    ctx.shadowBlur=0;
+    ctx.fillStyle=d.accent; ctx.fillRect(W/2-fs*0.7,y2-fs*0.45,fs*1.4,Math.max(1,fs*0.08));
+  }},
+
+  luxe:{name:"Lüks Altın", f:"'Cinzel',Georgia,serif", draw(ctx,W,H,d,F){
+    const m=W*0.045*d.margin;
+    const x=F.l+m, y=F.t+m, w=W-F.l-F.r-m*2, h=H-F.t-F.b-m*2;
+    if(w<=0||h<=0) return;
+    const g=ctx.createLinearGradient(x,y,x+w,y+h);
+    g.addColorStop(0,"#f7e39b"); g.addColorStop(.35,d.accent);
+    g.addColorStop(.6,"#b8862f"); g.addColorStop(1,"#f7e39b");
+    ctx.strokeStyle=g; ctx.lineWidth=Math.max(1,W*0.006*d.scale); ctx.strokeRect(x,y,w,h);
+    const o=W*0.016*d.scale; ctx.lineWidth=Math.max(1,W*0.002*d.scale);
+    ctx.strokeRect(x+o,y+o,w-o*2,h-o*2);
+    const ds=W*0.016*d.scale;
+    const dia=(px,py,s)=>{ ctx.save(); ctx.translate(px,py); ctx.rotate(Math.PI/4); ctx.fillStyle=g; ctx.fillRect(-s/2,-s/2,s,s); ctx.restore(); };
+    [[x,y],[x+w,y],[x,y+h],[x+w,y+h]].forEach(p=>dia(p[0],p[1],ds));
+    ctx.textBaseline="middle";
+    const fs=fitFont(ctx,upper(d.brand),d.f,700,W*0.058*d.scale,0.14,w*0.86);
+    ctx.shadowColor="rgba(0,0,0,.75)"; ctx.shadowBlur=fs*0.5;
+    ctx.fillStyle=g; tText(ctx,upper(d.brand),W/2,y+h-fs*1.5,fs*0.14,"center");
+    ctx.shadowBlur=0;
+    const sub=upper(d.slogan||("EST. "+d.year));
+    const sfs=fitFont(ctx,sub,"'Montserrat',Helvetica,sans-serif",500,fs*0.28,0.3,w*0.7);
+    ctx.fillStyle=hexA(d.ink,.9);
+    tText(ctx, sub, W/2, y+h-fs*0.78, sfs*0.3, "center");
+    dia(W/2-fs*2.2,y+h-fs*0.78,ds*0.5); dia(W/2+fs*2.2,y+h-fs*0.78,ds*0.5);
+  }},
+
+  tag:{name:"Etiket", f:"'Bebas Neue',Impact,sans-serif", draw(ctx,W,H,d,F){
+    const m=W*0.05*d.margin;
+    const avail=(W-F.l-F.r)-m*2;
+    const fs=fitFont(ctx,upper(d.brand),d.f,600,W*0.052*d.scale,0.1,avail*0.70);
+    const tw=tWidth(ctx,upper(d.brand),fs*0.1);
+    const w=tw+fs*2.4, h=fs*1.75, notch=h*0.42;
+    const x = d.corner.charAt(1)==="l" ? F.l+m : W-F.r-m-w-notch;
+    const y = d.corner.charAt(0)==="t" ? F.t+m : H-F.b-m-h;
+    ctx.fillStyle="rgba(16,16,18,.86)";
+    ctx.beginPath();
+    ctx.moveTo(x,y); ctx.lineTo(x+w,y); ctx.lineTo(x+w+notch,y+h/2);
+    ctx.lineTo(x+w,y+h); ctx.lineTo(x,y+h); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=d.accent; ctx.fillRect(x,y,Math.max(1,fs*0.14),h);
+    ctx.beginPath(); ctx.arc(x+w+notch*0.2,y+h/2,Math.max(1,h*0.1),0,Math.PI*2); ctx.fill();
+    ctx.textBaseline="middle";
+    setFont(ctx,fs,d.f,600); ctx.fillStyle=d.ink;
+    tText(ctx,upper(d.brand),x+fs*0.7,y+h*0.5,fs*0.1,"left");
+    if(d.slogan){
+      const atBottom = d.corner.charAt(0)==="b";
+      ctx.textBaseline = atBottom ? "bottom" : "top";
+      setFont(ctx,fs*0.3,"'Montserrat',Helvetica,sans-serif",600); ctx.fillStyle=d.accent;
+      tText(ctx,upper(d.slogan),x+fs*0.7, atBottom ? y-fs*0.25 : y+h+fs*0.25, fs*0.2,"left");
+    }
+  }}
+};
+
+async function drawDesign(ctx,W,H){
+  if(!(W>0&&H>0)) return;
+  const d = Object.assign({}, S.dz);
+  d.scale  = num(d.scale,1);
+  d.margin = num(d.margin,1);
+  d.op     = clamp(num(d.op,1),0.05,1);
+  d.frameW = num(d.frameW,1);
+  if(!(d.corner && d.corner.length===2)) d.corner="br";
+
+  const fr = FRAMES[d.frame] || FRAMES.none;
+  let F;
+  try{ F = fr.ins(W,H,d) || {l:0,r:0,t:0,b:0}; }catch(e){ F={l:0,r:0,t:0,b:0}; }
+
+  if(fr.font) await ensureFont(d.font==="auto" ? fr.font : d.font);
+  ctx.save();
+  ctx.globalAlpha=1; ctx.textAlign="left"; ctx.lineJoin="round";
+  try{ fr.draw(ctx,W,H,d); }catch(e){}
+  ctx.restore();
+
+  const des = DESIGNS[d.id] || DESIGNS.none;
+  if(d.id==="none" || !des.draw) return;
+  d.f = (d.font==="auto") ? (des.f || "'Montserrat',Helvetica,sans-serif") : d.font;
+  await ensureFont(d.f);
+  await ensureFont("'Montserrat',Helvetica,sans-serif");
+  ctx.save();
+  ctx.globalAlpha=d.op; ctx.textAlign="left"; ctx.lineJoin="round";
+  try{ des.draw(ctx,W,H,d,F); }catch(e){}
+  ctx.restore();
+}
+
+/* overlay preview, coalesced so rapid slider drags never blank the frame */
+let ovlBusy=false, ovlAgain=false;
+async function renderOverlay(){
+  if(ovlBusy){ ovlAgain=true; return; }
+  ovlBusy=true;
+  try{
+    const fr=$("#frame"), cv=$("#ovl");
+    const w=Math.round(fr.clientWidth), h=Math.round(fr.clientHeight);
+    if(w>0 && h>0){
+      const dpr=Math.min(2, window.devicePixelRatio||1);
+      const bw=Math.round(w*dpr), bh=Math.round(h*dpr);
+      if(cv.width!==bw || cv.height!==bh){ cv.width=bw; cv.height=bh; }
+      const ctx=cv.getContext("2d");
+      ctx.setTransform(1,0,0,1,0,0);
+      ctx.clearRect(0,0,bw,bh);
+      await drawTile(ctx,bw,bh);
+      await drawDesign(ctx,bw,bh);
+    }
+  }catch(e){}
+  ovlBusy=false;
+  if(ovlAgain){ ovlAgain=false; renderOverlay(); }
+}
+function redraw(){ wmCss(); renderOverlay(); }
+
+/* ================= WATERMARK (DOM preview) ================= */
+function wmCss(){
+  const w=S.wm, fr=$("#frame");
+  const W=fr.clientWidth||360;
+  const el=$("#wmText");
+  const txt = w.upper ? upper(w.text) : String(w.text==null?"":w.text);
+  el.textContent = txt;
+  const fs = Math.max(1, W*num(w.size,6)/100);
+  const tr = fs*num(w.track,0)/100;
+  el.style.cssText =
+    "left:"+(w.x*100)+"%;top:"+(w.y*100)+"%;"+
+    "transform:translate(-50%,-50%) rotate("+w.rot+"deg);"+
+    "font-family:"+w.font+";font-size:"+fs+"px;font-weight:"+w.weight+";"+
+    "font-style:"+(w.italic?"italic":"normal")+";letter-spacing:"+tr+"px;"+
+    "line-height:"+w.lead+";color:"+w.color+";opacity:"+w.op+";"+
+    "text-shadow:"+(w.shadow? "0 "+(fs*0.03)+"px "+(w.shadow/100*fs)+"px rgba(0,0,0,.85)" : "none")+";"+
+    "-webkit-text-stroke:"+(w.stroke? (fs*w.stroke/100)+"px "+w.strokeC : "0")+";"+
+    "padding:"+(w.bg==="none"||w.bg==="under" ? "0" : (fs*0.3)+"px "+(fs*0.55)+"px")+";"+
+    "background:"+((w.bg==="none"||w.bg==="under") ? "transparent" : hexA(w.bgC,w.bgO))+";"+
+    "border-radius:"+(w.bg==="pill"? fs : (w.bg==="box"? fs*0.18 : 0))+"px;"+
+    "border-bottom:"+(w.bg==="under" ? Math.max(1,fs*0.06)+"px solid "+hexA(w.bgC,w.bgO) : "none")+";"+
+    (w.bg==="bar" ? "width:100%;left:50%;border-radius:0;" : "");
+  el.hidden = !txt.trim();
+
+  const l=S.lg, li=$("#wmLogo");
+  if(l.src){
+    li.hidden=false;
+    if(li.getAttribute("src")!==l.src) li.src=l.src;
+    li.style.cssText =
+      "left:"+(l.x*100)+"%;top:"+(l.y*100)+"%;width:"+l.size+"%;"+
+      "transform:translate(-50%,-50%) rotate("+l.rot+"deg);opacity:"+l.op+";";
+  } else {
+    li.hidden=true;
+  }
+  el.classList.toggle("sel", selMark==="wmText");
+  li.classList.toggle("sel", selMark==="wmLogo");
+}
+
+function makeDraggable(id, store){
+  const el=$("#"+id);
+  let on=false;
+  el.addEventListener("pointerdown", e=>{
+    on=true; selMark=id;
+    try{ el.setPointerCapture(e.pointerId); }catch(err){}
+    el.classList.add("dragging"); document.body.classList.add("tuning");
+    syncMarkChips(); wmCss();
+    e.stopPropagation(); e.preventDefault();
+  });
+  el.addEventListener("pointermove", e=>{
+    if(!on) return;
+    const r=$("#frame").getBoundingClientRect();
+    if(!r.width||!r.height) return;
+    store.x = clamp((e.clientX-r.left)/r.width, 0, 1);
+    store.y = clamp((e.clientY-r.top )/r.height,0, 1);
+    if(id==="wmText") syncXY();
+    wmCss(); e.preventDefault();
+  });
+  const end=()=>{
+    if(!on) return; on=false; el.classList.remove("dragging");
+    if(!$("#sheet").classList.contains("open"))
+      setTimeout(()=>{ if(!$("#sheet").classList.contains("open")) document.body.classList.remove("tuning"); },900);
+    save();
+  };
+  el.addEventListener("pointerup", end);
+  el.addEventListener("pointercancel", end);
+  el.addEventListener("lostpointercapture", end);
+}
+function syncXY(){
+  $("#wmX").value=S.wm.x; $("#wmY").value=S.wm.y;
+  $("#wmXV").textContent=Math.round(S.wm.x*100)+"%";
+  $("#wmYV").textContent=Math.round(S.wm.y*100)+"%";
+}
+function syncMarkChips(){
+  $("#selText").classList.toggle("on", selMark==="wmText");
+  $("#selLogo").classList.toggle("on", selMark==="wmLogo");
+}
+
+/* watermark on the saved photo — matches the preview */
+async function drawMarks(ctx,W,H){
+  const w=S.wm;
+  if(S.lg.src){
+    await new Promise(res=>{
+      const im=new Image();
+      im.onload=()=>{
+        try{
+          const lw=W*num(S.lg.size,18)/100;
+          const ratio=(im.naturalHeight&&im.naturalWidth)? im.naturalHeight/im.naturalWidth : 1;
+          const lh=lw*ratio;
+          ctx.save(); ctx.globalAlpha=clamp(num(S.lg.op,1),0.05,1);
+          ctx.translate(W*S.lg.x, H*S.lg.y); ctx.rotate(num(S.lg.rot,0)*Math.PI/180);
+          ctx.drawImage(im,-lw/2,-lh/2,lw,lh); ctx.restore();
+        }catch(e){}
+        res();
+      };
+      im.onerror=()=>res();
+      im.src=S.lg.src;
+    });
+  }
+  const raw = w.upper ? upper(w.text) : String(w.text==null?"":w.text);
+  if(!raw.trim()) return;
+  const lines = raw.split("\n");
+  const fs = Math.max(1, W*num(w.size,6)/100);
+  const tr = fs*num(w.track,0)/100;
+  await ensureFont(w.font);
+  ctx.save();
+  ctx.globalAlpha = clamp(num(w.op,1),0.05,1);
+  ctx.translate(W*w.x, H*w.y);
+  ctx.rotate(num(w.rot,0)*Math.PI/180);
+  setFont(ctx,fs,w.font,w.weight,w.italic);
+  ctx.textAlign="left"; ctx.textBaseline="middle";
+  const lh=fs*num(w.lead,1.1);
+  const total=lh*lines.length;
+  /* CSS letter-spacing also trails the last glyph: mirror that so preview == photo */
+  const cssW = Math.max.apply(null, lines.map(l=>tWidth(ctx,l,tr))) + tr;
+  const ox = -tr/2;
+
+  if(w.bg!=="none"){
+    ctx.save();
+    ctx.globalAlpha = clamp(num(w.op,1),0.05,1)*clamp(num(w.bgO,.45),0,1);
+    ctx.fillStyle=w.bgC;
+    const padX=fs*0.55, padY=fs*0.3;
+    if(w.bg==="bar"){
+      ctx.fillRect(-W*1.5, -total/2-padY, W*3, total+padY*2);
+    } else if(w.bg==="under"){
+      ctx.fillRect(ox-cssW/2, total/2+padY*0.4, cssW, Math.max(1,fs*0.06));
+    } else {
+      const r = w.bg==="pill" ? (total+padY*2)/2 : fs*0.18;
+      rr(ctx, ox-cssW/2-padX, -total/2-padY, cssW+padX*2, total+padY*2, r);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  if(num(w.shadow,0)>0){
+    ctx.shadowColor="rgba(0,0,0,.85)";
+    ctx.shadowBlur=num(w.shadow,0)/100*fs;
+    ctx.shadowOffsetY=fs*0.03;
+  }
+  lines.forEach((l,i)=>{
+    const y = -total/2 + lh*(i+0.5);
+    if(num(w.stroke,0)>0){
+      ctx.lineJoin="round"; ctx.miterLimit=2;
+      ctx.lineWidth=fs*num(w.stroke,0)/100*2; ctx.strokeStyle=w.strokeC;
+      tText(ctx,l,ox,y,tr,"center","stroke");
+    }
+    ctx.fillStyle=w.color;
+    tText(ctx,l,ox,y,tr,"center","fill");
+  });
+  ctx.restore();
+}
+
+/* ================= CAMERA ================= */
+async function startCam(){
+  stopCam();
+  const ideal = S.cam.res==="max" ? 4096 : (parseInt(S.cam.res,10)||1920);
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio:false,
+      video:{ facingMode:{ideal:S.cam.facing}, width:{ideal:ideal}, height:{ideal:ideal}, frameRate:{ideal:30} }
+    });
+  }catch(e){
+    stream = await navigator.mediaDevices.getUserMedia({ audio:false, video:{ facingMode:S.cam.facing } });
+  }
+  const v=$("#video");
+  v.srcObject=stream;
+  try{ await v.play(); }catch(e){}
+  track = stream.getVideoTracks()[0] || null;
+  try{ caps = (track && track.getCapabilities) ? (track.getCapabilities()||{}) : {}; }catch(e){ caps={}; }
+  if(!caps.torch) { S.cam.torch=false; $("#bFlash").classList.remove("on"); }
+  buildZoom(); showCaps(); await applyTrack();
+  updateHud(); applyPreview(); redraw();
+  $("#start").classList.add("hide");
+  ready=true;
+}
+function stopCam(){
+  if(stream){ try{ stream.getTracks().forEach(t=>t.stop()); }catch(e){} stream=null; track=null; }
+  ready=false;
+}
+async function applyTrack(){
+  if(!track || !track.applyConstraints) return;
+  const a={};
+  if(caps.zoom) a.zoom = clamp(num(S.cam.zoom,1), caps.zoom.min, caps.zoom.max);
+  if(caps.torch) a.torch = !!S.cam.torch;
+  if(caps.exposureCompensation)
+    a.exposureCompensation = clamp(num(S.cam.ev,0), caps.exposureCompensation.min, caps.exposureCompensation.max);
+
+  if(caps.focusMode){
+    const want = S.cam.focus==="manual" ? "manual" : (S.cam.focus==="single" ? "single-shot" : "continuous");
+    if(caps.focusMode.indexOf(want)>=0) a.focusMode=want;
+    if(want==="manual" && caps.focusDistance)
+      a.focusDistance = lerp(caps.focusDistance.min, caps.focusDistance.max, clamp(num(S.cam.focusD,0),0,1));
+  }
+  const expManual = S.cam.exp==="manual" || S.cam.lock;
+  if(caps.exposureMode){
+    const w = expManual ? "manual" : "continuous";
+    if(caps.exposureMode.indexOf(w)>=0) a.exposureMode=w;
+    if(w==="manual"){
+      if(caps.exposureTime) a.exposureTime = lerp(caps.exposureTime.min, caps.exposureTime.max, clamp(num(S.cam.expT,.5),0,1));
+      if(caps.iso) a.iso = Math.round(lerp(caps.iso.min, caps.iso.max, clamp(num(S.cam.iso,.3),0,1)));
+    }
+  }
+  const wbManual = S.cam.wb==="manual" || S.cam.lock;
+  if(caps.whiteBalanceMode){
+    const w = wbManual ? "manual" : "continuous";
+    if(caps.whiteBalanceMode.indexOf(w)>=0) a.whiteBalanceMode=w;
+    if(w==="manual" && caps.colorTemperature)
+      a.colorTemperature = clamp(num(S.cam.temp,5500), caps.colorTemperature.min, caps.colorTemperature.max);
+  }
+  if(!Object.keys(a).length) return;
+  try{ await track.applyConstraints({advanced:[a]}); }
+  catch(e){ try{ await track.applyConstraints(a); }catch(e2){} }
+}
+function showCaps(){
+  const k=[];
+  if(caps.zoom) k.push("donanım zoom "+caps.zoom.min+"–"+caps.zoom.max+"×");
+  if(caps.torch) k.push("flaş/ışık");
+  if(caps.exposureCompensation) k.push("EV");
+  if(caps.focusDistance) k.push("manuel odak");
+  if(caps.iso) k.push("ISO "+caps.iso.min+"–"+caps.iso.max);
+  if(caps.exposureTime) k.push("poz süresi");
+  if(caps.colorTemperature) k.push("Kelvin WB");
+  let st={};
+  try{ st = (track && track.getSettings) ? (track.getSettings()||{}) : {}; }catch(e){}
+  $("#capsBox").innerHTML =
+    "<b>Sensör:</b> "+(st.width||"?")+"×"+(st.height||"?")+" @ "+Math.round(st.frameRate||0)+"fps<br>"+
+    "<b>Donanım desteği:</b> "+(k.length? k.join(", ") : "sınırlı — ayarlar yazılımsal uygulanır")+"<br>"+
+    "<span style='color:var(--dim)'>Desteklenmeyen kontroller otomatik olarak dijital karşılığına düşer.</span>";
+}
+function maxZoom(){ return caps.zoom ? caps.zoom.max : 6; }
+function minZoom(){ return caps.zoom ? caps.zoom.min : 1; }
+function buildZoom(){
+  const row=$("#zoomRow"); row.innerHTML="";
+  const mz=Math.min(maxZoom(),10);
+  const steps=[1,2,3,5].filter(z=>z<=mz);
+  if(caps.zoom && caps.zoom.min<=0.5) steps.unshift(0.5);
+  steps.forEach(z=>{
+    const b=document.createElement("button");
+    b.className="zbtn"+(Math.abs(z-num(S.cam.zoom,1))<0.01?" on":"");
+    b.textContent=(z%1?z.toFixed(1):z)+"×";
+    b.onclick=()=>{ S.cam.zoom=z; uiTick(); buildZoom(); applyTrack(); applyPreview(); updateHud(); save(); };
+    row.appendChild(b);
+  });
+  const sl=document.createElement("input");
+  sl.type="range"; sl.min=minZoom(); sl.max=mz; sl.step=0.1;
+  sl.value=clamp(num(S.cam.zoom,1),minZoom(),mz);
+  sl.style.flex="1"; sl.style.maxWidth="140px";
+  sl.oninput=()=>{ S.cam.zoom=+sl.value; applyTrack(); applyPreview(); updateHud(); };
+  sl.onchange=()=>{ buildZoom(); save(); };
+  row.appendChild(sl);
+}
+
+/* ================= PREVIEW ================= */
+function filterStr(){
+  const f=S.fx;
+  return "brightness("+num(f.bri,1)+") contrast("+num(f.con,1)+") saturate("+num(f.sat,1)+
+         ") sepia("+num(f.sep,0)+") hue-rotate("+num(f.hue,0)+"deg)"+
+         (num(f.blur,0)? " blur("+num(f.blur,0)+"px)" : "");
+}
+function frameAspect(){
+  if(S.cam.ratio==="full"){
+    let st={}; try{ st=(track&&track.getSettings)?(track.getSettings()||{}):{}; }catch(e){}
+    return (st.width&&st.height) ? st.width+"/"+st.height : "3/4";
+  }
+  return S.cam.ratio;
+}
+function applyPreview(){
+  const v=$("#video");
+  const digital = caps.zoom ? 1 : num(S.cam.zoom,1);
+  const mir = (S.cam.facing==="user" && S.cam.mirror) ? -1 : 1;
+  v.style.filter = filterStr();
+  v.style.transform = "scaleX("+mir+") scale("+digital+")";
+  $("#frame").style.aspectRatio = frameAspect();
+  $("#vignette").style.setProperty("--vig", num(S.fx.vig,0));
+  $("#grid").className = "layer " + (S.ui.grid||"");
+  $("#level").classList.toggle("on", !!S.ui.level);
+  $("#hud").style.display = S.ui.hud ? "" : "none";
+}
+function updateHud(){
+  let st={}; try{ st=(track&&track.getSettings)?(track.getSettings()||{}):{}; }catch(e){}
+  $("#tagRes").textContent = st.width ? st.width+"×"+st.height : "—";
+  $("#tagRatio").textContent = S.cam.ratio==="full" ? "TAM" : String(S.cam.ratio).replace("/",":");
+  $("#tagZoom").textContent = num(S.cam.zoom,1).toFixed(1)+"×";
+  const t=Math.round(num(S.cam.timer,0));
+  $("#tagMode").textContent =
+    S.mode==="timer"   ? "TIMER "+(t||3)+"s" :
+    S.mode==="burst"   ? "SERİ ×"+Math.round(num(S.cam.burst,6)) :
+    S.mode==="bracket" ? "BASAMAK ×3" : "FOTO";
+}
+
+/* ================= CAPTURE ================= */
+async function drawFrame(){
+  const v=$("#video");
+  const vw=v.videoWidth, vh=v.videoHeight;
+  if(!vw || !vh) throw new Error("kamera henüz hazır değil");
+
+  let ar;
+  if(S.cam.ratio==="full") ar = vw/vh;
+  else {
+    const p=String(S.cam.ratio).split("/");
+    const a=num(p[0],3), b=num(p[1],4);
+    ar = (a>0&&b>0) ? a/b : vw/vh;
+  }
+  let sw=vw, sh=vh;
+  if(vw/vh > ar) sw = vh*ar; else sh = vw/ar;
+
+  const dz = caps.zoom ? 1 : clamp(num(S.cam.zoom,1),1,12);
+  sw/=dz; sh/=dz;
+  const sx=(vw-sw)/2, sy=(vh-sh)/2;
+
+  let W=Math.max(1,Math.round(sw)), H=Math.max(1,Math.round(sh));
+  const lim = Math.round(num(S.out.max,0));
+  if(lim>0){
+    const lng=Math.max(W,H);
+    if(lng>lim){ const k=lim/lng; W=Math.max(1,Math.round(W*k)); H=Math.max(1,Math.round(H*k)); }
+  }
+
+  const cv=$("#out");
+  cv.width=W; cv.height=H;
+  const ctx=cv.getContext("2d");
+  if(!ctx) throw new Error("canvas kullanılamıyor");
+
+  ctx.save();
+  if(S.cam.facing==="user" && S.cam.mirror){ ctx.translate(W,0); ctx.scale(-1,1); }
+  if("filter" in ctx) ctx.filter = filterStr();
+  ctx.drawImage(v, sx, sy, sw, sh, 0, 0, W, H);
+  ctx.restore();
+  if("filter" in ctx) ctx.filter="none";
+
+  const vig=num(S.fx.vig,0);
+  if(vig>0){
+    const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.28,W/2,H/2,Math.max(W,H)*0.72);
+    g.addColorStop(0,"rgba(0,0,0,0)"); g.addColorStop(1,"rgba(0,0,0,"+vig+")");
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  }
+  await drawTile(ctx,W,H);
+  await drawDesign(ctx,W,H);
+  await drawMarks(ctx,W,H);
+  return cv;
+}
+function flash(){
+  const f=$("#flashFx");
+  f.classList.remove("fire"); void f.offsetWidth; f.classList.add("fire");
+}
+function fileName(){
+  const d=new Date(), p=n=>String(n).padStart(2,"0");
+  const ext = S.out.fmt==="image/png" ? "png" : (S.out.fmt==="image/webp" ? "webp" : "jpg");
+  const base = String(S.out.name||APP).replace(/[^\p{L}\p{N} _-]/gu,"").trim() || APP;
+  return base+"_"+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"_"+
+         p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+"_"+
+         Math.random().toString(36).slice(2,5)+"."+ext;
+}
+async function shoot(silent){
+  const cv = await drawFrame();
+  if(!silent){ playShutter(); flash(); }
+  let blob = await new Promise(r=>{
+    try{ cv.toBlob(r, S.out.fmt, clamp(num(S.out.q,.94),0.3,1)); }catch(e){ r(null); }
+  });
+  if(!blob){
+    blob = await new Promise(r=>{ try{ cv.toBlob(r,"image/jpeg",0.92); }catch(e){ r(null); } });
+  }
+  if(!blob) throw new Error("görüntü kaydedilemedi");
+  const item={ url:URL.createObjectURL(blob), blob, name:fileName(), w:cv.width, h:cv.height, t:new Date() };
+  shots.unshift(item);
+  if(shots.length>60){ const old=shots.pop(); try{ URL.revokeObjectURL(old.url); }catch(e){} }
+  refreshGallery();
+  if(S.out.auto) download(item);
+  return item;
+}
+async function capture(){
+  if(busy) return;
+  if(!ready || !track){ toast("Önce kamerayı başlat"); return; }
+  busy=true; $("#shutter").classList.add("busy");
+  try{
+    const m=S.mode;
+    const t=Math.round(num(S.cam.timer,0));
+    if(m==="timer" || (m==="photo" && t>0)){
+      let n = (m==="timer") ? (t||3) : t;
+      const cd=$("#countdown");
+      while(n>0){
+        cd.textContent=n;
+        cd.classList.remove("show"); void cd.offsetWidth; cd.classList.add("show");
+        beep(n===1);
+        await sleep(1000);
+        n--;
+      }
+      cd.classList.remove("show");
+      await shoot(false);
+    } else if(m==="burst"){
+      const n=Math.max(2,Math.round(num(S.cam.burst,6)));
+      const gap=Math.max(100,Math.round(num(S.cam.burstGap,320)));
+      for(let i=0;i<n;i++){ await shoot(i>0); await sleep(gap); }
+      toast(n+" kare çekildi");
+    } else if(m==="bracket"){
+      const base=num(S.cam.ev,0);
+      const offs=[-1.3,0,1.3];
+      for(let i=0;i<offs.length;i++){
+        S.cam.ev=clamp(base+offs[i],-2,2);
+        await applyTrack(); await sleep(280);
+        await shoot(i>0);
+      }
+      S.cam.ev=base; $("#ev").value=base; $("#evV").textContent=base.toFixed(1);
+      await applyTrack();
+      toast("3 farklı pozda çekildi");
+    } else {
+      await shoot(false);
+    }
+  }catch(e){
+    toast("Çekim yapılamadı: "+(e && e.message ? e.message : "bilinmeyen hata"));
+  }
+  busy=false; $("#shutter").classList.remove("busy");
+}
+
+/* ================= DOWNLOAD ================= */
+let DL=null;
+(async()=>{
+  try{
+    if(typeof claude!=="undefined" && claude && typeof claude.use==="function")
+      DL = await claude.use("downloads");
+  }catch(e){ DL=null; }
+})();
+async function download(s){
+  if(!s) return;
+  if(DL && typeof DL.save==="function"){
+    try{ await DL.save({filename:s.name, data:s.blob}); return; }
+    catch(e){
+      const code=String((e&&(e.code||e.name||e.message))||"");
+      if(/cancel|declin|abort|denied/i.test(code)) return;
+    }
+  }
+  try{
+    const a=document.createElement("a");
+    a.href=s.url; a.download=s.name;
+    document.body.appendChild(a); a.click(); a.remove();
+  }catch(e){ toast("İndirme engellendi"); }
+}
+
+/* ================= GALLERY ================= */
+function refreshGallery(){
+  const t=$("#thumb"), c=$("#thumbCount");
+  t.innerHTML = shots.length ? '<img alt="">' : "🖼";
+  if(shots.length) t.querySelector("img").src = shots[0].url;
+  t.appendChild(c);
+  c.hidden = !shots.length;
+  c.textContent = shots.length;
+
+  const g=$("#gal"); g.innerHTML="";
+  shots.forEach((s,i)=>{
+    const f=document.createElement("figure");
+    const im=document.createElement("img"); im.alt=""; im.src=s.url;
+    f.appendChild(im);
+    f.onclick=()=>openViewer(i);
+    g.appendChild(f);
+  });
+  $("#galCount").textContent = shots.length ? "("+shots.length+")" : "";
+}
+function openViewer(i){
+  const s=shots[i]; if(!s) return;
+  viewIdx=i;
+  $("#vImg").src=s.url;
+  $("#vInfo").textContent = s.w+"×"+s.h+" · "+(s.blob.size/1048576).toFixed(2)+" MB";
+  $("#viewer").classList.add("open");
+}
+
+/* ================= BINDINGS ================= */
+function bindRange(id, obj, key, fmt, after){
+  const el=$("#"+id), lab=$("#"+id+"V");
+  if(!el) return;
+  const apply=()=>{
+    obj[key]=+el.value;
+    if(lab) lab.textContent = fmt ? fmt(+el.value) : el.value;
+    if(after) after();
+  };
+  el.value = obj[key];
+  el.addEventListener("input", apply);
+  el.addEventListener("change", save);
+  apply();
+}
+function bindSel(id, obj, key, after, asNumber){
+  const el=$("#"+id);
+  if(!el) return;
+  el.value = obj[key];
+  if(el.value==="" && el.options.length) el.selectedIndex=0;
+  el.addEventListener("change", ()=>{
+    obj[key] = asNumber ? num(el.value,0) : el.value;
+    uiTick(); if(after) after(); save();
+  });
+}
+function bindSw(id, obj, key, after){
+  const el=$("#"+id);
+  if(!el) return;
+  el.classList.toggle("on", !!obj[key]);
+  el.addEventListener("click", ()=>{
+    obj[key]=!obj[key];
+    el.classList.toggle("on", !!obj[key]);
+    uiTick(); if(after) after(); save();
+  });
+}
+function bindColor(id, obj, key, after){
+  const el=$("#"+id);
+  if(!el) return;
+  el.value = /^#[0-9a-f]{6}$/i.test(obj[key]) ? obj[key] : "#ffffff";
+  el.addEventListener("input", ()=>{ obj[key]=el.value; if(after) after(); });
+  el.addEventListener("change", save);
+}
+function bindText(id, obj, key, after){
+  const el=$("#"+id);
+  if(!el) return;
+  el.value = obj[key]==null ? "" : obj[key];
+  el.addEventListener("input", ()=>{ obj[key]=el.value; if(after) after(); });
+  el.addEventListener("change", save);
+}
+
+const PRESETS = {
+  natural:{bri:1,    con:1,    sat:1,    sep:0,   hue:0,   blur:0, vig:0},
+  vivid:  {bri:1.04, con:1.18, sat:1.42, sep:0,   hue:0,   blur:0, vig:.12},
+  warm:   {bri:1.03, con:1.06, sat:1.14, sep:.22, hue:-6,  blur:0, vig:.10},
+  cool:   {bri:1.02, con:1.10, sat:1.05, sep:0,   hue:14,  blur:0, vig:.10},
+  cinema: {bri:.97,  con:1.30, sat:.88,  sep:.10, hue:-4,  blur:0, vig:.42},
+  vintage:{bri:1.06, con:.90,  sat:.72,  sep:.42, hue:-10, blur:0, vig:.50},
+  bw:     {bri:1.02, con:1.26, sat:0,    sep:0,   hue:0,   blur:0, vig:.26},
+  food:   {bri:1.06, con:1.14, sat:1.30, sep:.12, hue:-8,  blur:0, vig:.18}
+};
+const FX_IDS = {fBri:"bri", fCon:"con", fSat:"sat", fSep:"sep", fHue:"hue", fBlur:"blur", fVig:"vig"};
+
+function applyPresetChips(){
+  $$("#presets .chip").forEach(c=>c.classList.toggle("on", c.dataset.p===S.fx.preset));
+}
+
+function wireDesigns(){
+  const pct = v=>Math.round(v*100)+"%";
+
+  const list=$("#dzList"); list.innerHTML="";
+  Object.keys(DESIGNS).forEach(k=>{
+    const b=document.createElement("button");
+    b.className="chip"+(S.dz.id===k?" on":"");
+    b.textContent=DESIGNS[k].name; b.dataset.k=k;
+    b.onclick=()=>{
+      S.dz.id=k;
+      $$("#dzList .chip").forEach(c=>c.classList.toggle("on", c.dataset.k===k));
+      uiTick(); renderOverlay(); save();
+    };
+    list.appendChild(b);
+  });
+
+  const fl=$("#frList"); fl.innerHTML="";
+  Object.keys(FRAMES).forEach(k=>{
+    const b=document.createElement("button");
+    b.className="chip"+(S.dz.frame===k?" on":"");
+    b.textContent=FRAMES[k].name; b.dataset.k=k;
+    b.onclick=()=>{
+      S.dz.frame=k;
+      $$("#frList .chip").forEach(c=>c.classList.toggle("on", c.dataset.k===k));
+      uiTick(); renderOverlay(); save();
+    };
+    fl.appendChild(b);
+  });
+
+  bindText("dzBrand",   S.dz, "brand",   renderOverlay);
+  bindText("dzSlogan",  S.dz, "slogan",  renderOverlay);
+  bindText("dzContact", S.dz, "contact", renderOverlay);
+  bindText("dzYear",    S.dz, "year",    renderOverlay);
+  bindSw("dzDate",   S.dz, "date",   renderOverlay);
+  bindSel("dzFont",  S.dz, "font",   renderOverlay);
+  bindSel("dzCorner",S.dz, "corner", renderOverlay);
+  bindColor("dzAccent", S.dz, "accent",  renderOverlay);
+  bindColor("dzInk",    S.dz, "ink",     renderOverlay);
+  bindColor("frColor",  S.dz, "frameC",  renderOverlay);
+  bindRange("dzScale",  S.dz, "scale",  v=>v.toFixed(2), renderOverlay);
+  bindRange("dzMargin", S.dz, "margin", v=>v.toFixed(2), renderOverlay);
+  bindRange("dzOp",     S.dz, "op",     pct,             renderOverlay);
+  bindRange("frW",      S.dz, "frameW", v=>v.toFixed(2), renderOverlay);
+}
+
+function wireTile(){
+  const pct = v=>Math.round(v*100)+"%";
+  const list=$("#wkList"); list.innerHTML="";
+  Object.keys(WKMODES).forEach(k=>{
+    const b=document.createElement("button");
+    b.className="chip"+(S.wmk.mode===k?" on":"");
+    b.textContent=WKMODES[k]; b.dataset.k=k;
+    b.onclick=()=>{
+      S.wmk.mode=k;
+      $$("#wkList .chip").forEach(c=>c.classList.toggle("on", c.dataset.k===k));
+      uiTick(); renderOverlay(); save();
+    };
+    list.appendChild(b);
+  });
+  bindText("wkText", S.wmk, "text", renderOverlay);
+  bindSw("wkLogo",    S.wmk, "useLogo", ()=>{
+    if(S.wmk.useLogo && !S.lg.src) toast("Önce «Yazı / Logo» sekmesinden logo seç");
+    renderOverlay();
+  });
+  bindSw("wkOutline", S.wmk, "outline", renderOverlay);
+  bindSel("wkFont",   S.wmk, "font",    renderOverlay);
+  bindSel("wkWeight", S.wmk, "weight",  renderOverlay);
+  bindColor("wkColor",S.wmk, "color",   renderOverlay);
+  bindRange("wkSize",  S.wmk, "size",  v=>v.toFixed(1), renderOverlay);
+  bindRange("wkOp",    S.wmk, "op",    pct,             renderOverlay);
+  bindRange("wkAngle", S.wmk, "angle", v=>v+"°",        renderOverlay);
+  bindRange("wkGapX",  S.wmk, "gapX",  v=>v.toFixed(1), renderOverlay);
+  bindRange("wkGapY",  S.wmk, "gapY",  v=>v.toFixed(1), renderOverlay);
+}
+
+function wireUI(){
+  const pct = v=>Math.round(v*100)+"%";
+
+  wireDesigns();
+  wireTile();
+
+  /* --- watermark --- */
+  bindText("wmInput", S.wm, "text", wmCss);
+  bindSel("wmFont",   S.wm, "font",   wmCss);
+  bindSel("wmWeight", S.wm, "weight", wmCss);
+  bindSel("wmBg",     S.wm, "bg",     wmCss);
+  bindRange("wmSize",   S.wm, "size",   v=>v.toFixed(1), wmCss);
+  bindRange("wmTrack",  S.wm, "track",  v=>String(v),    wmCss);
+  bindRange("wmLead",   S.wm, "lead",   v=>v.toFixed(2), wmCss);
+  bindRange("wmRot",    S.wm, "rot",    v=>v+"°",        wmCss);
+  bindRange("wmOp",     S.wm, "op",     pct,             wmCss);
+  bindRange("wmStroke", S.wm, "stroke", v=>String(v),    wmCss);
+  bindRange("wmShadow", S.wm, "shadow", v=>String(v),    wmCss);
+  bindRange("wmBgO",    S.wm, "bgO",    pct,             wmCss);
+  bindRange("wmX",      S.wm, "x",      pct,             wmCss);
+  bindRange("wmY",      S.wm, "y",      pct,             wmCss);
+  bindSw("wmItalic", S.wm, "italic", wmCss);
+  bindSw("wmUpper",  S.wm, "upper",  wmCss);
+  bindColor("wmColor",   S.wm, "color",   wmCss);
+  bindColor("wmStrokeC", S.wm, "strokeC", wmCss);
+  bindColor("wmBgC",     S.wm, "bgC",     wmCss);
+
+  $("#selText").onclick=()=>{ selMark="wmText"; syncMarkChips(); wmCss(); uiTick(); };
+  $("#selLogo").onclick=()=>{
+    if(!S.lg.src){ toast("Önce bir logo seç"); return; }
+    selMark="wmLogo"; syncMarkChips(); wmCss(); uiTick();
+  };
+  $$("#posPad button").forEach(b=>{
+    b.onclick=()=>{
+      const t = (selMark==="wmLogo" && S.lg.src) ? S.lg : S.wm;
+      t.x=num(b.dataset.x,.5); t.y=num(b.dataset.y,.5);
+      if(t===S.wm) syncXY();
+      uiTick(); wmCss(); save();
+    };
+  });
+
+  /* --- logo --- */
+  $("#logoFile").addEventListener("change", e=>{
+    const f = e.target.files && e.target.files[0];
+    if(!f) return;
+    if(f.size > 8*1024*1024){ toast("Logo çok büyük (en fazla 8 MB)"); e.target.value=""; return; }
+    const r=new FileReader();
+    r.onload=()=>{ S.lg.src=String(r.result); logoImg=null; logoImgSrc=null; selMark="wmLogo"; syncMarkChips(); wmCss(); renderOverlay(); save(); toast("Logo eklendi"); };
+    r.onerror=()=>toast("Logo okunamadı");
+    r.readAsDataURL(f);
+    e.target.value="";
+  });
+  $("#logoClear").onclick=()=>{ S.lg.src=null; logoImg=null; logoImgSrc=null; selMark="wmText"; syncMarkChips(); wmCss(); save(); };
+  bindRange("lgSize", S.lg, "size", v=>String(v),    wmCss);
+  bindRange("lgOp",   S.lg, "op",   pct,             wmCss);
+  bindRange("lgRot",  S.lg, "rot",  v=>v+"°",        wmCss);
+
+  /* --- camera --- */
+  bindSel("cRes",   S.cam, "res",   ()=>{ if(ready) startCam().catch(()=>toast("Çözünürlük uygulanamadı")); });
+  bindSel("cRatio", S.cam, "ratio", ()=>{ applyPreview(); redraw(); updateHud(); });
+  bindSel("cFocus", S.cam, "focus", applyTrack);
+  bindSel("cExp",   S.cam, "exp",   applyTrack);
+  bindSel("cWB",    S.cam, "wb",    applyTrack);
+  bindSel("cTimer", S.cam, "timer", ()=>{ $("#bTimer").classList.toggle("on", num(S.cam.timer,0)>0); updateHud(); }, true);
+  bindSw("cMirror", S.cam, "mirror", applyPreview);
+  bindSw("cLock",   S.cam, "lock",   applyTrack);
+  bindRange("cFocusD",  S.cam, "focusD", v=>v.toFixed(2), applyTrack);
+  bindRange("cTemp",    S.cam, "temp",   v=>v+"K",        applyTrack);
+  bindRange("cBurst",   S.cam, "burst",  v=>String(v),    updateHud);
+  bindRange("cBurstGap",S.cam, "burstGap",v=>String(v));
+  bindRange("cExpT", S.cam, "expT", v=>caps.exposureTime ? String(Math.round(lerp(caps.exposureTime.min,caps.exposureTime.max,v))) : "—", applyTrack);
+  bindRange("cISO",  S.cam, "iso",  v=>caps.iso ? String(Math.round(lerp(caps.iso.min,caps.iso.max,v))) : "—", applyTrack);
+
+  /* --- image --- */
+  Object.keys(FX_IDS).forEach(id=>{
+    const key=FX_IDS[id];
+    const fmt = id==="fHue" ? (v=>v+"°") : (id==="fBlur" ? (v=>v.toFixed(1)) : pct);
+    bindRange(id, S.fx, key, fmt, applyPreview);
+  });
+  bindSel("gType", S.ui, "grid", ()=>{ applyPreview(); $("#bGrid").classList.toggle("on", !!S.ui.grid); });
+  bindSw("gLevel", S.ui, "level", ()=>{ applyPreview(); if(S.ui.level) enableTilt(); });
+  bindSw("gHud",   S.ui, "hud",   applyPreview);
+  $$("#presets .chip").forEach(c=>{
+    c.onclick=()=>{
+      const p=PRESETS[c.dataset.p]; if(!p) return;
+      S.fx.preset=c.dataset.p;
+      Object.keys(p).forEach(k=>{ S.fx[k]=p[k]; });
+      Object.keys(FX_IDS).forEach(id=>{
+        const el=$("#"+id); el.value=S.fx[FX_IDS[id]];
+        el.dispatchEvent(new Event("input"));
+      });
+      applyPresetChips(); uiTick(); applyPreview(); save();
+    };
+  });
+  $("#fReset").onclick=()=>{
+    const c=$$("#presets .chip").filter(x=>x.dataset.p==="natural")[0];
+    if(c) c.click();
+  };
+
+  /* --- sound --- */
+  bindSw("sOn",    S.snd, "on");
+  bindSw("sBeep",  S.snd, "beep");
+  bindSw("sFocus", S.snd, "focus");
+  bindSw("sUi",    S.snd, "ui");
+  bindSel("sShutter", S.snd, "shutter", ()=>{ ac(); playShutter(); });
+  bindRange("sVol", S.snd, "vol", pct);
+  bindText("sUrl", S.snd, "url");
+  $("#sTest").onclick=()=>{ ac(); playShutter(); };
+
+  /* --- output --- */
+  bindSel("oFmt", S.out, "fmt");
+  bindSel("oMax", S.out, "max", null, true);
+  bindRange("oQ", S.out, "q", pct);
+  bindText("oName", S.out, "name");
+  bindSw("oAuto",    S.out, "auto");
+  bindSw("oPersist", S.out, "persist", ()=>{
+    if(S.out.persist) save();
+    else { try{ localStorage.removeItem(KEY); }catch(e){} }
+  });
+  $("#oResetAll").onclick=()=>{
+    try{ localStorage.removeItem(KEY); }catch(e){}
+    location.reload();
+  };
+
+  /* --- gallery --- */
+  $("#galAll").onclick=()=>{
+    if(!shots.length){ toast("Çekim yok"); return; }
+    shots.forEach((s,i)=>setTimeout(()=>download(s), i*350));
+  };
+  $("#galClear").onclick=()=>{
+    shots.forEach(s=>{ try{ URL.revokeObjectURL(s.url); }catch(e){} });
+    shots=[]; refreshGallery(); toast("Galeri temizlendi");
+  };
+
+  /* --- header --- */
+  $("#bFlash").onclick=()=>{
+    if(!caps.torch){ toast("Bu kamerada ışık kontrolü yok"); return; }
+    S.cam.torch=!S.cam.torch;
+    $("#bFlash").classList.toggle("on", S.cam.torch);
+    uiTick(); applyTrack(); save();
+  };
+  $("#bTimer").onclick=()=>{
+    const seq=[0,3,5,10];
+    const i=seq.indexOf(Math.round(num(S.cam.timer,0)));
+    S.cam.timer = seq[(i<0?0:i+1)%seq.length];
+    $("#cTimer").value=String(S.cam.timer);
+    $("#bTimer").classList.toggle("on", S.cam.timer>0);
+    toast(S.cam.timer ? S.cam.timer+" saniye geri sayım" : "Zamanlayıcı kapalı");
+    uiTick(); updateHud(); save();
+  };
+  $("#bGrid").onclick=()=>{
+    const seq=["","thirds","thirds center","diag"];
+    const i=seq.indexOf(S.ui.grid||"");
+    S.ui.grid = seq[(i<0?0:i+1)%seq.length];
+    $("#gType").value=S.ui.grid;
+    $("#bGrid").classList.toggle("on", !!S.ui.grid);
+    uiTick(); applyPreview(); save();
+  };
+  const openSheet=o=>{
+    $("#sheet").classList.toggle("open",o);
+    $("#scrim").classList.toggle("on",o);
+    document.body.classList.toggle("tuning",o);
+  };
+  $("#bSet").onclick=()=>{ uiTick(); openSheet(true); };
+  $("#bClose").onclick=()=>openSheet(false);
+  $("#scrim").onclick=()=>openSheet(false);
+  $$(".tab").forEach(t=>{
+    t.onclick=()=>{
+      $$(".tab").forEach(x=>x.classList.remove("on")); t.classList.add("on");
+      $$(".pane").forEach(p=>p.classList.remove("on"));
+      const p=$("#"+t.dataset.pane); if(p) p.classList.add("on");
+      uiTick();
+    };
+  });
+
+  $("#thumb").onclick=()=>{ if(!shots.length){ toast("Henüz çekim yok"); return; } openViewer(0); };
+  $("#bSwitch").onclick=async()=>{
+    const prev=S.cam.facing;
+    S.cam.facing = prev==="user" ? "environment" : "user";
+    uiTick();
+    try{ await startCam(); }
+    catch(e){
+      S.cam.facing=prev;
+      try{ await startCam(); }catch(e2){}
+      toast("Kamera değiştirilemedi");
+    }
+    save();
+  };
+  $("#shutter").onclick=()=>{ ac(); capture(); };
+  $$(".mode").forEach(m=>{
+    m.onclick=()=>{
+      $$(".mode").forEach(x=>x.classList.remove("on")); m.classList.add("on");
+      S.mode=m.dataset.mode; uiTick(); updateHud(); save();
+    };
+  });
+  bindRange("ev", S.cam, "ev", v=>v.toFixed(1), applyTrack);
+
+  /* --- viewer --- */
+  $("#vClose").onclick=()=>$("#viewer").classList.remove("open");
+  $("#vDl").onclick=()=>download(shots[viewIdx]);
+  $("#vDel").onclick=()=>{
+    const s=shots[viewIdx]; if(!s) return;
+    try{ URL.revokeObjectURL(s.url); }catch(e){}
+    shots.splice(viewIdx,1);
+    refreshGallery();
+    $("#viewer").classList.remove("open");
+  };
+
+  /* --- tap to focus --- */
+  $("#frame").addEventListener("pointerdown", e=>{
+    if(e.target && e.target.classList && e.target.classList.contains("mark")) return;
+    const r=$("#frame").getBoundingClientRect();
+    const fr=$("#focusRing");
+    fr.style.left=(e.clientX-r.left)+"px";
+    fr.style.top =(e.clientY-r.top )+"px";
+    fr.classList.remove("show"); void fr.offsetWidth; fr.classList.add("show");
+    setTimeout(()=>fr.classList.remove("show"),900);
+    focusBeep();
+    if(track && caps.focusMode && caps.focusMode.indexOf("single-shot")>=0){
+      track.applyConstraints({advanced:[{focusMode:"single-shot"}]}).catch(()=>{});
+    }
+  });
+
+  /* --- double tap: switch camera --- */
+  let lastTap=0;
+  $("#frame").addEventListener("pointerup", e=>{
+    const n=Date.now();
+    const onMark = e.target && e.target.classList && e.target.classList.contains("mark");
+    if(n-lastTap<280 && !onMark && ready) $("#bSwitch").click();
+    lastTap=n;
+  });
+
+  /* --- pinch zoom --- */
+  let pinch=null;
+  const dist=t=>Math.hypot(t[0].clientX-t[1].clientX, t[0].clientY-t[1].clientY);
+  $("#frame").addEventListener("touchstart", e=>{
+    if(e.touches.length===2) pinch={d:dist(e.touches)||1, z:num(S.cam.zoom,1)};
+  },{passive:true});
+  $("#frame").addEventListener("touchmove", e=>{
+    if(e.touches.length===2 && pinch){
+      S.cam.zoom = clamp(pinch.z*(dist(e.touches)/pinch.d), minZoom(), maxZoom());
+      applyTrack(); applyPreview(); updateHud();
+    }
+  },{passive:true});
+  const endPinch=()=>{ if(pinch){ pinch=null; buildZoom(); save(); } };
+  $("#frame").addEventListener("touchend", endPinch,{passive:true});
+  $("#frame").addEventListener("touchcancel", endPinch,{passive:true});
+
+  /* --- keyboard --- */
+  addEventListener("keydown", e=>{
+    const t=e.target;
+    if(t && t.matches && t.matches("input,textarea,select")) return;
+    if(e.code==="Space"){ e.preventDefault(); $("#shutter").click(); }
+    else if(e.key==="g") $("#bGrid").click();
+    else if(e.key==="t") $("#bTimer").click();
+    else if(e.key==="s") $("#bSet").click();
+  });
+
+  addEventListener("resize", redraw);
+  addEventListener("orientationchange", ()=>setTimeout(redraw,250));
+  try{ new ResizeObserver(()=>redraw()).observe($("#frame")); }catch(e){}
+}
+
+/* ================= LEVEL ================= */
+let tiltOn=false;
+function enableTilt(){
+  if(tiltOn) return;
+  const go=()=>{
+    tiltOn=true;
+    addEventListener("deviceorientation", e=>{
+      const g=num(e.gamma,0);
+      const el=$("#level"), bar=el.querySelector("i");
+      bar.style.transform="rotate("+clamp(-g,-45,45)+"deg)";
+      el.classList.toggle("flat", Math.abs(g)<1.5);
+    });
+  };
+  const D=window.DeviceOrientationEvent;
+  if(D && typeof D.requestPermission==="function"){
+    D.requestPermission().then(r=>{ if(r==="granted") go(); else toast("Hareket izni verilmedi"); }).catch(()=>{});
+  } else go();
+}
+
+/* ================= BOOT ================= */
+window.addEventListener("error", e=>{
+  if(e && e.message) toast("Hata: "+e.message);
+});
+window.addEventListener("unhandledrejection", ()=>{});
+
+try{
+  load();
+  wireUI();
+  makeDraggable("wmText", S.wm);
+  makeDraggable("wmLogo", S.lg);
+  syncMarkChips();
+  applyPresetChips();
+  $("#bTimer").classList.toggle("on", num(S.cam.timer,0)>0);
+  $("#bGrid").classList.toggle("on", !!S.ui.grid);
+  $("#bFlash").classList.remove("on");
+  $$(".mode").forEach(m=>m.classList.toggle("on", m.dataset.mode===S.mode));
+  applyPreview();
+  redraw();
+  refreshGallery();
+  updateHud();
+}catch(e){
+  const err=$("#err");
+  if(err) err.textContent="Başlatma hatası: "+(e&&e.message?e.message:e);
+}
+
+$("#bStart").onclick = async ()=>{
+  ac();
+  $("#err").textContent="";
+  const btn=$("#bStart");
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    $("#err").textContent="Bu tarayıcı kamera erişimini desteklemiyor. Chrome veya Safari'nin güncel sürümünü dene.";
+    return;
+  }
+  btn.disabled=true; btn.textContent="AÇILIYOR…";
+  try{
+    await startCam();
+    uiTick();
+  }catch(e){
+    const m = e && e.name;
+    $("#err").textContent =
+      m==="NotAllowedError"  ? "Kamera izni reddedildi. Tarayıcı ayarlarından bu site için kamerayı etkinleştirip tekrar dene." :
+      m==="NotFoundError"    ? "Kamera bulunamadı." :
+      m==="NotReadableError" ? "Kamera başka bir uygulama tarafından kullanılıyor." :
+      m==="OverconstrainedError" ? "Seçili çözünürlük desteklenmiyor. Ayarlardan daha düşük bir değer dene." :
+      "Kamera açılamadı: "+((e&&e.message)||m||"bilinmeyen hata");
+  }
+  btn.disabled=false; btn.textContent="KAMERAYI BAŞLAT";
+};
+
+document.addEventListener("visibilitychange", ()=>{ if(document.hidden) save(); });
+try{ if(document.fonts && document.fonts.ready) document.fonts.ready.then(redraw); }catch(e){}
+</script>
+</body>
+</html>
